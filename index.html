@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merit order – simulační hra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EDF1; --surface:#FFFFFF; --surface-2:#F4F6F8; --ink:#14212E; --ink-2:#4A5866; --line:#CBD3DB;
+  --accent:#1F4E79; --ok:#2E7D4F; --warn:#B4441F; --price:#C2185B;
+  --solar:#E3A008; --onshore:#3F9B78; --offshore:#2E6DA4; --nuclear:#7A5BA6; --coal:#6E5D50; --gas:#D0563A;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1720; --surface:#17222D; --surface-2:#1E2B38; --ink:#E6ECF2; --ink-2:#9AA9B8; --line:#2E3E4E;
+    --accent:#7FB2E5; --ok:#5BC08A; --warn:#F08A63; --price:#F06292;
+    --solar:#F2B829; --onshore:#55B892; --offshore:#5A97D1; --nuclear:#A68AD0; --coal:#9C8A7C; --gas:#E8775D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1720; --surface:#17222D; --surface-2:#1E2B38; --ink:#E6ECF2; --ink-2:#9AA9B8; --line:#2E3E4E;
+  --accent:#7FB2E5; --ok:#5BC08A; --warn:#F08A63; --price:#F06292;
+  --solar:#F2B829; --onshore:#55B892; --offshore:#5A97D1; --nuclear:#A68AD0; --coal:#9C8A7C; --gas:#E8775D;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.45;
+  font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1200px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.brand{font-stretch:78%;font-weight:800;font-size:1.25rem;letter-spacing:-.01em;margin-right:auto}
+.brand small{display:block;font-weight:500;font-stretch:100%;font-size:.78rem;color:var(--ink-2);letter-spacing:0}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs a{color:var(--ink-2);text-decoration:none;padding:7px 12px;border-radius:6px;font-weight:600;font-size:.93rem}
+nav.tabs a:hover{background:var(--surface-2);color:var(--ink)}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.rounds{display:flex;gap:4px}
+.role{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--ink-2)}
+.role select{font-weight:650}
+.banner{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:10px;padding:12px 16px;margin:14px 0}
+.rpill{min-width:34px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink-2);
+  font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;padding:0 6px}
+.rpill.closed{background:var(--surface-2);color:var(--ink)}
+.rpill.current{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.rpill.viewing{outline:2px solid var(--ink);outline-offset:1px}
+main{max-width:1200px;margin:0 auto;padding:20px 18px 60px}
+h1{font-stretch:78%;font-weight:800;font-size:2.1rem;line-height:1.05;margin:0 0 6px;letter-spacing:-.015em}
+h2{font-stretch:85%;font-weight:750;font-size:1.25rem;margin:28px 0 10px}
+p{margin:0 0 10px;max-width:72ch}
+.muted{color:var(--ink-2)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:650;color:var(--ink-2);font-size:.82rem;vertical-align:bottom}
+tfoot td{font-weight:700;border-bottom:none}
+td.name{text-align:left;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+input[type=number],input[type=text],select{font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:6px;padding:5px 7px}
+input[type=number]{width:64px;text-align:right}
+input.wide{width:100%;min-width:140px}
+input.bad{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:disabled{opacity:.55}
+.btn{font:inherit;font-weight:700;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);
+  padding:9px 16px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:var(--warn);border-color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.facts{display:flex;flex-wrap:wrap;gap:26px;margin:10px 0 4px}
+.fact b{display:block;font-size:1.7rem;font-stretch:80%;font-weight:800;line-height:1.1}
+.fact span{font-size:.82rem;color:var(--ink-2)}
+.ok{color:var(--ok);font-weight:650}
+.warn{color:var(--warn);font-weight:650}
+.note{font-size:.85rem;color:var(--ink-2)}
+.chart svg{width:100%;height:auto;display:block}
+.chart.small{max-width:520px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:12px 0}
+.chip{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2);text-align:left;font:inherit;color:var(--ink)}
+.chip b{display:block;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip span{font-size:.85rem;color:var(--ink-2)}
+.chip.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+.chip.on span{color:var(--ok);font-weight:650}
+button.chip.pick,a.chip.pick{cursor:pointer;text-decoration:none;display:block;min-height:84px;padding:18px}
+button.chip.pick b{font-size:1.35rem}
+button.chip.pick:hover{border-color:var(--accent)}
+.cd{font-stretch:75%;font-weight:800;line-height:1;font-size:3rem;letter-spacing:-.02em}
+.cd.big{font-size:clamp(3.5rem,10vw,7rem)}
+.cd.idle{color:var(--ink-2)}
+.cd.warnt,.cd.over{color:var(--warn)}
+.banner.event{border-color:color-mix(in srgb,var(--warn) 50%,var(--line));background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
+.alert{border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 11%,var(--surface));border-radius:12px;padding:16px 20px;margin:14px 0 18px}
+.alert-k{font-weight:700;font-size:.95rem;color:var(--warn)}
+.alert-t{font-stretch:76%;font-weight:800;font-size:clamp(1.7rem,4.5vw,2.8rem);line-height:1.05;letter-spacing:-.01em;margin:2px 0 8px}
+.alert p{margin:0 0 6px;font-size:1.05rem}
+.alert .alert-d{font-weight:700;margin:8px 0 0;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--warn) 35%,var(--line))}
+details.panel summary{cursor:pointer}
+.qr{background:#fff;padding:8px;border-radius:8px;line-height:0;min-width:166px;min-height:166px}
+.qr img,.qr canvas{display:block}
+.langsw{display:inline-flex;margin-left:8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.langsw button{font:inherit;font-size:.8rem;font-weight:700;border:0;background:transparent;color:var(--ink-2);padding:6px 9px;cursor:pointer}
+.langsw button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.linkbtn{background:none;border:none;color:var(--ink-2);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.teamview{max-width:760px}
+.chart text{font-family:inherit;fill:var(--ink-2);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;margin-top:6px;color:var(--ink-2)}
+.bar{height:16px;background:var(--accent);border-radius:3px}
+.bar.neg{background:var(--warn)}
+.lead td{font-size:1rem}
+.lead tr.first td{font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.status{font-size:.8rem;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.status.on{background:color-mix(in srgb,var(--ok) 18%,var(--surface));color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);
+  padding:9px 16px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.reveal{animation:none!important}}
+.reveal rect.blk{animation:grow .7s ease-out both;transform-box:fill-box;transform-origin:bottom}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (max-width:640px){h1{font-size:1.6rem}.fact b{font-size:1.35rem}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand" id="brand">Merit order<small id="modeNote">Načítám…</small></div>
+  <div class="role" id="roleBox"></div>
+  <div class="rounds" id="roundPills" aria-label="Kola"></div>
+  <nav class="tabs" id="tabs"></nav>
+</div></header>
+<main id="app"><p class="muted">Načítám hru… / Loading…</p></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+
+<script>
+"use strict";
+/* ---------- defaults ---------- */
+let LANG="cs";
+const L=(cs,en)=>LANG==="en"?en:cs;
+const TECHS = [
+  {key:"solar",   cs:"FVE",          en:"Solar PV",      color:"--solar",   variable:true},
+  {key:"onshore", cs:"Vítr onshore", en:"Onshore wind",  color:"--onshore", variable:true},
+  {key:"offshore",cs:"Vítr offshore",en:"Offshore wind", color:"--offshore",variable:true},
+  {key:"nuclear", cs:"Jádro",        en:"Nuclear",       color:"--nuclear", variable:false},
+  {key:"coal",    cs:"Uhlí",         en:"Coal",          color:"--coal",    variable:false},
+  {key:"gas",     cs:"Plyn",         en:"Gas",           color:"--gas",     variable:false},
+].map(t=>Object.defineProperty(t,"name",{get(){return L(this.cs,this.en)}}));
+const RN=i=>L(ROMAN_CS[i],ROMAN_CS[i].slice(0,-1));
+const MONTHS_EN={"Leden":"January","Únor":"February","Březen":"March","Duben":"April","Květen":"May","Červen":"June","Červenec":"July","Srpen":"August","Září":"September","Říjen":"October","Listopad":"November","Prosinec":"December"};
+const PARTS_EN={"poledne":"noon","ráno":"morning","odpoledne":"afternoon","noc":"night","večer":"evening","dopoledne":"late morning"};
+const tMonth=m=>LANG==="en"?(MONTHS_EN[m]||m):m, tPart=p=>LANG==="en"?(PARTS_EN[p]||p):p;
+const roundTitle=(r,R)=>L(`${RN(r)} kolo: ${esc(R.month)}, ${esc(R.part)}`,`Round ${RN(r)}: ${esc(tMonth(R.month))}, ${esc(tPart(R.part))}`);
+const ROMAN_CS = ["I.","II.","III.","IV.","V.","VI.","VII.","VIII.","IX.","X.","XI.","XII."];
+const BASE_DEMAND = [27,25,24,22,20,23,25,26];
+function baseUrl(){return location.href.split("#")[0]}
+const DEFAULT_EVENTS = {1:"nuclear",4:"heat",6:"co2"};
+const NUCLEAR_OUTAGE_MAX = 0.4; // random outage hits 1 unit up to 40 % of all installed nuclear units
+function defaultConfig(n){
+  n = n || 4;
+  const months=["Leden","Březen","Květen","Červen","Červenec","Srpen","Říjen","Prosinec"];
+  const parts=["poledne","ráno","odpoledne","noc","poledne","ráno","odpoledne","ráno"];
+  const fs=[.05,.2,.4,0,.85,.3,.2,.05], fon=[.4,.3,.2,.5,.05,.3,.4,.6], fof=[.65,.35,.4,.5,.1,.4,.55,.6];
+  return {
+    title:"Merit order", nTeams:n, budget:40, shortagePrice:3, current:0,
+    phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
+    teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
+    invest:[1,2,3,7,5,4], op:[0,0,0,.2,1,2], price:[1,1,1,2,2.5,3],
+    rounds:months.map((m,i)=>({month:m, part:parts[i], demand:round1(BASE_DEMAND[i]*n/4), forecast:[fs[i],fon[i],fof[i]], event:DEFAULT_EVENTS[i]||"none"})),
+    results:{}
+  };
+}
+function defaultActuals(){
+  const as=[.03,.17,.27,0,.74,.31,.12,.06], aon=[.44,.38,.15,.45,.18,.04,.38,.51], aof=[.58,.46,.30,.51,.21,.15,.41,.52];
+  return {lf:as.map((_,i)=>[as[i],aon[i],aof[i]])};
+}
+function round1(x){return Math.round(x*10)/10}
+const EVENTS=Object.fromEntries(Object.entries({
+  none:{when:"ante",cs:["Bez události",""],en:["No event",""]},
+  nuclear:{when:"post",
+    cs:["Neplánovaná odstávka jaderných bloků","Kontrola odhalila korozi a nedostatky v revizích. Vybrané jaderné bloky musely být okamžitě odstaveny. Odstavené bloky v tomto kole nic nevyrobily a neplatí se za ně ani provozní náklady. Jejich majitelé ale přišli o tržby."],
+    en:["Unplanned outage of nuclear units","An inspection uncovered corrosion and flawed maintenance records. Selected nuclear units had to be shut down immediately. Units taken offline produced nothing in this round and pay no operating costs, but their owners lost the revenue."]},
+  co2:{when:"ante",
+    cs:["Dramatické zdražení emisních povolenek","Cena povolenek na burze vyskočila. Uhelné elektrárny mají v tomto kole provozní náklad vyšší o 1,5 a nabízejí za 4, tedy dráž než plynové."],
+    en:["Carbon allowance prices soar","The price of emission allowances has jumped. In this round coal plants have operating costs higher by 1.5 and bid at 4, which makes them more expensive than gas."]},
+  heat:{when:"post",
+    cs:["Vlna veder","Teploty vystoupaly přes 35 °C a klimatizace jely naplno. Poptávka byla v tomto kole o 20 % vyšší, než se čekalo."],
+    en:["Heatwave","Temperatures climbed above 35 °C and air conditioning ran flat out. Demand in this round was 20% higher than expected."]}
+}).map(([k,v])=>[k,{when:v.when,get name(){return L(v.cs[0],v.en[0])},get text(){return L(v.cs[1],v.en[1])}}]));
+// ante=true: only what the teams know before the gate closure (post events stay hidden)
+function roundParams(cfg,r,ante){
+  const ev=cfg.rounds[r].event||"none", E=EVENTS[ev]||EVENTS.none, known=!ante||E.when!=="post";
+  const price=cfg.price.map(Number), op=cfg.op.map(Number); let demand=Number(cfg.rounds[r].demand)||0;
+  if(ev==="co2"){op[4]+=1.5; price[4]+=1.5;}
+  if(ev==="heat"&&known) demand=round1(demand*1.2);
+  return {ev, visibleEv:known?ev:"none", price, op, demand, shortage:Math.max(Number(cfg.shortagePrice)||0,...price)};
+}
+function demandRange(cfg){const d=cfg.rounds.map(R=>Number(R.demand)||0);return [Math.min(...d),Math.max(...d)]}
+const fmt=(x,d=2)=>(x==null||isNaN(x))?"–":Number(x).toLocaleString(LANG==="en"?"en-GB":"cs-CZ",{maximumFractionDigits:d,minimumFractionDigits:0});
+const pct=x=>fmt(x*100,0)+L(" %","%");
+const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:0};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const blk=n=>LANG==="en"?(n===1?"unit":"units"):n===1?"blok":n>=2&&n<=4?"bloky":"bloků";
+function clearRound(cfg, r, lf, allocs, ports, outage){
+  const P=roundParams(cfg,r), n=cfg.nTeams, demand=P.demand;
+  const LF=[lf[0],lf[1],lf[2],1,1,1];
+  const off=[]; // clamped offered capacity
+  for(let i=0;i<n;i++){off.push(TECHS.map((_,t)=>Math.max(0,Math.min(num(allocs[i]?.[t]),num(ports[i]?.[t])))));}
+  const prod=off.map((a,i)=>a.map((x,t)=>t===3?Math.max(0,x-(outage?.dep?.[i]||0)):x)); // outaged units produce nothing
+  const supply=TECHS.map((_,t)=>prod.reduce((s,a)=>s+a[t]*LF[t],0));
+  const total=supply.reduce((a,b)=>a+b,0);
+  const dispatch=TECHS.map(()=>0);
+  let price, marginal, shortage=false;
+  if(total < demand-1e-9){
+    shortage=true; price=P.shortage; marginal=-1;
+    supply.forEach((s,t)=>dispatch[t]=s);
+  }else{
+    const levels=[...new Set(P.price)].sort((a,b)=>a-b);
+    let cum=0; price=0; marginal=-1;
+    for(const lv of levels){
+      const g=TECHS.map((_,t)=>t).filter(t=>P.price[t]===lv && supply[t]>0);
+      const gs=g.reduce((s,t)=>s+supply[t],0);
+      if(gs<=0) continue;
+      if(cum+gs >= demand-1e-9){
+        const f=(demand-cum)/gs;
+        g.forEach(t=>dispatch[t]=supply[t]*f);
+        price=lv; marginal=g.length===1?g[0]:g; cum=demand; break;
+      }
+      g.forEach(t=>dispatch[t]=supply[t]); cum+=gs;
+    }
+  }
+  const team=off.map((a,i)=>{
+    let energy=0, cost=0;
+    TECHS.forEach((_,t)=>{
+      if(supply[t]>0) energy+=prod[i][t]*LF[t]/supply[t]*dispatch[t];
+      cost+=prod[i][t]*P.op[t];
+    });
+    const rev=energy*price;
+    return {energy:round3(energy),rev:round3(rev),cost:round3(cost),profit:round3(rev-cost)};
+  });
+  return {demand, lf:LF, supply:supply.map(round3), dispatch:dispatch.map(round3), total:round3(total),
+          price, marginal, shortage, team, priceLevels:P.price.slice(), ev:P.ev, outage:outage||null};
+}
+// random unit-level outage: up to half of all installed nuclear units, a unit only matters if it was deployed
+function drawOutage(ports, allocs, n){
+  const units=[], inst=Array(n).fill(0);
+  for(let i=0;i<n;i++){inst[i]=num(ports[i]?.[3]); const dep=Math.min(inst[i],num(allocs[i]?.[3]));
+    for(let j=0;j<inst[i];j++) units.push({i,dep:j<dep});}
+  const hit=Array(n).fill(0), dep=Array(n).fill(0), I=units.length, maxK=Math.floor(NUCLEAR_OUTAGE_MAX*I);
+  const k=maxK>=1?1+Math.floor(Math.random()*maxK):(Math.random()<NUCLEAR_OUTAGE_MAX*I?1:0);
+  for(let a=I-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[units[a],units[b]]=[units[b],units[a]]}
+  units.slice(0,k).forEach(u=>{hit[u.i]++; if(u.dep) dep[u.i]++});
+  return {hit,dep,inst,total:I};
+}
+function round3(x){return Math.round(x*1000)/1000}
+
+/* ---------- store: Firebase when configured, local otherwise ---------- */
+// Firestore cannot hold nested arrays, so every document is stored as {v: "<JSON>"}.
+const enc=data=>({v:JSON.stringify(data)});
+const dec=s=>{if(!s.exists)return null; try{return JSON.parse(s.data().v)}catch(e){return null}};
+function firebaseConfigured(){const c=window.FIREBASE_CONFIG; return !!(c&&c.apiKey&&!/^PASTE/.test(c.apiKey))}
+const Store={mode:"local",db:null,auth:null,user:null,authScreen:null,local:{},subs:[],
+  async init(){
+    if(firebaseConfigured()){
+      if(typeof firebase==="undefined"){this.authScreen="offline";return}
+      firebase.initializeApp(window.FIREBASE_CONFIG);
+      this.mode="db"; this.db=firebase.firestore(); this.auth=firebase.auth();
+      let user=await new Promise(res=>{const off=this.auth.onAuthStateChanged(u=>{off();res(u)})});
+      const wantsMod=location.hash==="#moderator";
+      // moderators sign in with Google; everyone else gets an anonymous identity automatically
+      if(wantsMod&&(!user||user.isAnonymous)){this.user=user;this.authScreen="login";return}
+      if(!user){try{user=(await this.auth.signInAnonymously()).user}catch(e){this.authScreen="offline";return}}
+      this.user=user; this.uid=user.uid; this.canWrite=true; this.isAdmin=false;
+      // moderators are listed in the admins collection by their (lower-case) Google e-mail
+      if(!user.isAnonymous&&user.email){try{this.isAdmin=(await this.db.doc("admins/"+user.email.toLowerCase()).get()).exists}catch(e){}}
+      if(wantsMod&&!this.isAdmin){this.authScreen="denied";return}
+    }else{
+      this.mode="local"; this.isAdmin=true; this.canWrite=true;
+      window.addEventListener("storage",e=>{if(e.key!=="mo-game")return; try{this.local=JSON.parse(e.newValue||"{}")}catch(_){this.local={}} this.subs.forEach(x=>x.l())});
+      try{this.local=JSON.parse(localStorage.getItem("mo-game")||"{}")}catch(e){this.local={}}
+    }
+  },
+  watchDoc(path,cb){
+    if(this.mode==="db"){ return this.db.doc(path).onSnapshot(s=>cb(dec(s), s), e=>onDbError(e)); }
+    const l=()=>cb(this.local[path]??null); this.subs.push({path,l}); setTimeout(l,0); return()=>{};
+  },
+  watchCol(col,cb){
+    if(this.mode==="db"){ return this.db.collection(col).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=dec(d); if(v)o[d.id]=v});cb(o,s)}, e=>onDbError(e)); }
+    const l=()=>{const o={};Object.keys(this.local).forEach(k=>{if(k.startsWith(col+"/"))o[k.slice(col.length+1)]=this.local[k]});cb(o)};
+    this.subs.push({path:col+"/",l}); setTimeout(l,0); return()=>{};
+  },
+  _q:{},
+  async set(path,data){
+    if(this.mode==="db"){
+      const prev=this._q[path]||Promise.resolve();
+      const p=prev.catch(()=>{}).then(()=>this.db.doc(path).set(enc(data)));
+      this._q[path]=p; return p;
+    }
+    this.local[path]=JSON.parse(JSON.stringify(data));
+    try{localStorage.setItem("mo-game",JSON.stringify(this.local))}catch(e){}
+    this.subs.filter(s=>path===s.path||path.startsWith(s.path)).forEach(s=>s.l());
+  },
+  async del(path){
+    if(this.mode==="db") return this.db.doc(path).delete();
+    delete this.local[path]; try{localStorage.setItem("mo-game",JSON.stringify(this.local))}catch(e){}
+    this.subs.filter(s=>path===s.path||path.startsWith(s.path)).forEach(s=>s.l());
+  }
+};
+function authHTML(){
+  const u=Store.user, who=u&&!u.isAnonymous?(u.email||u.displayName||u.uid):"";
+  if(Store.authScreen==="offline") return `<h1>${L("Hru se nepodařilo spustit","The game could not start")}</h1>
+    <p>${L("Nepodařilo se připojit k databázi. Zkontrolujte připojení k internetu a obnovte stránku.","Could not connect to the database. Check the internet connection and reload the page.")}</p>`;
+  if(Store.authScreen==="denied") return `<h1>${L("Tento účet není moderátor","This account is not a moderator")}</h1>
+    <p>${L(`Jste přihlášen jako <b>${esc(who)}</b>, ale tento účet nemá oprávnění hru řídit.`,`You are signed in as <b>${esc(who)}</b>, but this account may not run the game.`)}</p>
+    <div class="panel"><p>${L("Správce hry ho přidá ve Firebase konzoli: Firestore, kolekce <b>admins</b>, nový dokument, jehož ID je tento e-mail:","The game owner adds it in the Firebase console: Firestore, collection <b>admins</b>, a new document whose ID is this e-mail:")}</p>
+    <input type="text" readonly class="wide" style="max-width:520px" value="${esc((u?.email||"").toLowerCase())}" onclick="this.select()"></div>
+    <div class="row"><button class="btn ghost" data-act="signOut">${L("Odhlásit a přihlásit jiným účtem","Sign out and use another account")}</button></div>`;
+  return `<h1>${L("Přihlášení moderátora","Moderator sign-in")}</h1>
+    <p>${L("Hru řídí jen přihlášený moderátor. Hráči se nepřihlašují, otevírají odkaz s koncovkou #hrac.","Only a signed-in moderator runs the game. Players do not sign in, they open the link ending in #hrac.")}</p>
+    <div class="row"><button class="btn" data-act="googleLogin">${L("Přihlásit se Googlem","Sign in with Google")}</button></div>`;
+}
+function onDbError(e){ if(e&&e.code!=="revoked") toast(L("Data teď nejdou načíst (","Data cannot be loaded right now (")+(e.code||L("chyba","error"))+")."); }
+
+/* ---------- state ---------- */
+const S={cfg:null, cfgLoaded:false, actuals:null, frozen:null, entries:{}, mine:null, view:null, drafts:{}, team:null, role:"mod", lastAnimated:null};
+const Z=()=>[0,0,0,0,0,0];
+// entries/<id>: {team, name, nameAt, port, portAt, basePort, alloc:{r:units}, allocAt:{r:ts}, at}
+// id "t-<i>" is written by the moderator; any other id is a team rep's own private document
+function teamDocs(i){return Object.entries(S.entries).filter(([id,d])=>d&&d.team===i)}
+function latest(i,field,atField){
+  if(!Store.isAdmin) return (S.mine&&S.mine.team===i)?S.mine[field]??null:null;
+  let best=null,at=-1; teamDocs(i).forEach(([id,d])=>{if(d[field]!=null&&(d[atField]||0)>at){at=d[atField]||0;best=d[field]}}); return best;
+}
+function draftPort(i){return latest(i,"port","portAt")||Z()}          // what the team has entered
+function basePort(i){                                                  // what the team actually owns now
+  if(S.cfg.phase==="nakup") return draftPort(i);
+  if(Store.isAdmin) return S.frozen?.units?.[i]||Z();
+  return (S.mine&&S.mine.team===i&&S.mine.basePort)||Z();
+}
+function alloc(r,i){
+  if(!Store.isAdmin) return (S.mine&&S.mine.team===i&&S.mine.alloc&&S.mine.alloc[r])||null;
+  let best=null,at=-1; teamDocs(i).forEach(([id,d])=>{const a=d.alloc&&d.alloc[r], t=(d.allocAt&&d.allocAt[r])||0; if(a&&t>at){at=t;best=a}}); return best;
+}
+function teamName(i){
+  if(S.cfg.phase==="nakup"){const n=latest(i,"name","nameAt"); if(n) return tName(n);}
+  return tName(S.cfg.teams[i]||("Tým "+(i+1)));
+}
+function tName(n){const m=/^Tým (\d+)$/.exec(n||""); return m&&LANG==="en"?"Team "+m[1]:n}
+function hasPort(i){return latest(i,"portAt","portAt")!=null}
+function docFor(i){
+  const reps=teamDocs(i).filter(([id])=>!id.startsWith("t-")).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  return reps.length?reps[0][0]:"t-"+i;
+}
+async function writeTeam(i,patch){
+  const now=Date.now(); let id, base;
+  if(Store.isAdmin){id=docFor(i); base=S.entries[id]||{team:i};}
+  else{ if(!Store.uid) throw {code:"bez identity"}; id=Store.uid; base=(S.mine&&S.mine.team===i)?S.mine:{team:i}; }
+  const body=JSON.parse(JSON.stringify(base)); body.team=i; body.at=now;
+  if(patch.name!=null){body.name=patch.name; body.nameAt=now}
+  if(patch.port){body.port=patch.port; body.portAt=now}
+  if(patch.basePort){body.basePort=patch.basePort}
+  if(patch.alloc){body.alloc=body.alloc||{}; body.allocAt=body.allocAt||{};
+    for(const r in patch.alloc){body.alloc[r]=patch.alloc[r]; body.allocAt[r]=now}}
+  if(Store.isAdmin){S.entries=Object.assign({},S.entries,{[id]:body})} else {S.mine=body}
+  render();
+  await Store.set("entries/"+id,body);
+}
+const cost=units=>units.reduce((s,u,t)=>s+num(u)*num(S.cfg.invest[t]),0);
+const traded=(nu,old)=>nu.reduce((s,u,t)=>s+Math.abs(num(u)-num(old[t]))*num(S.cfg.invest[t]),0);
+function portCheck(nu,old){
+  const c=S.cfg, over=cost(nu)-c.budget;
+  if(nu.some(x=>num(x)<0||!Number.isInteger(num(x)))) return L("Počty elektráren musí být celá nezáporná čísla.","Plant counts must be whole non-negative numbers.");
+  if(over>1e-9) return L(`Portfolio stojí ${fmt(cost(nu))}, rozpočet je ${fmt(c.budget)}.`,`The portfolio costs ${fmt(cost(nu))}, the budget is ${fmt(c.budget)}.`);
+  if(old&&traded(nu,old)>c.editLimit+1e-9) return L(`Změny v hodnotě ${fmt(traded(nu,old))} přesahují limit ${fmt(c.editLimit)}.`,`Changes worth ${fmt(traded(nu,old))} exceed the limit of ${fmt(c.editLimit)}.`);
+  return null;
+}
+function closed(r){return !!S.cfg?.results?.[r]}
+function stage(r){return S.cfg?.stage?.[r]??3}
+function revealed(r){return closed(r)&&stage(r)>=3}
+function teamTotals(){
+  const n=S.cfg.nTeams, tot=Array(n).fill(0);
+  Object.keys(S.cfg.results||{}).forEach(r=>{if(revealed(+r))S.cfg.results[r].team.forEach((t,i)=>{if(i<n)tot[i]+=t.profit})});
+  return tot;
+}
+async function saveCfg(patch){
+  const next=Object.assign({},S.cfg,patch);
+  S.cfg=next; render();
+  try{await Store.set("game/config",next)}catch(e){toast(L("Uložení se nepovedlo: ","Saving failed: ")+(e.code||e.message))}
+}
+const isMod=()=>Store.isAdmin&&!S.player;
+const myTeam=()=>Store.isAdmin?(S.player?S.playerTeam:null):S.team;
+const fmtTime=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+const deadlinePassed=()=>!!S.cfg?.roundEndsAt&&Date.now()>=S.cfg.roundEndsAt;
+function cdText(){const c=S.cfg; if(!c.roundEndsAt) return fmtTime(c.timerSec||120); return fmtTime(Math.max(0,Math.ceil((c.roundEndsAt-Date.now())/1000)))}
+function countdownHTML(size){
+  const c=S.cfg, run=!!c.roundEndsAt, left=run?c.roundEndsAt-Date.now():1;
+  return `<div class="cd ${size} ${run?"":"idle"} ${run&&left<=0?"over":""}" data-cd>${cdText()}</div>
+    <div class="note">${run?(left>0?L("zbývá do uzávěrky","until gate closure"):L("uzávěrka proběhla","gate closed")):L("odpočet zatím neběží","timer not running")}</div>`;
+}
+function eventBanner(ev,r,past,extra){const E=EVENTS[ev||"none"]; if(!E||!ev||ev==="none") return "";
+  return `<div class="alert" role="alert"><div class="alert-k">${L("Mimořádná zpráva","Breaking news")}</div><div class="alert-t">${E.name}</div><p>${E.text}</p>
+    ${extra||""}<p class="alert-d">${L(`Platí jen pro kolo ${RN(r)} Od dalšího kola se vše vrací do normálu.`,`${past?"This applied":"This applies"} to round ${RN(r)} only. From the next round everything is back to normal.`)}</p></div>`}
+function outageHTML(res,only){
+  const o=res.outage; if(!o) return "";
+  const sum=o.hit.reduce((a,b)=>a+b,0), inst=i=>o.inst?o.inst[i]:null;
+  if(LANG==="en"){
+    const of=(h,n)=>n!=null?`${h} of ${n} ${n===1?"unit":"units"}`:`${h} ${blk(h)}`;
+    const lost=i=>o.dep[i]?`lost the output of ${o.dep[i]} ${blk(o.dep[i])}`:`no effect on output, the ${o.hit[i]===1?"unit was":"units were"} not deployed`;
+    if(only!=null){const h=o.hit[only]||0;
+      if(!h) return `<p><b>The outage did not hit your nuclear units.</b></p>`;
+      return `<p><b>${of(h,inst(only))} of your company ${h===1?"was":"were"} taken offline, ${o.dep[only]?`you lost the output of ${o.dep[only]} ${blk(o.dep[only])}`:"no effect on output because you did not deploy them"}.</b></p>`}
+    if(!sum) return `<p><b>In the end it was just a precautionary check, no unit was taken offline.</b></p>`;
+    const list=o.hit.map((h,i)=>h?`<li><b>${esc(teamName(i))}</b>: ${of(h,inst(i))} offline, ${lost(i)}</li>`:"").join("");
+    return `<p style="font-size:1.2rem;margin-bottom:4px"><b>The outage hit these companies:</b></p><ul style="font-size:1.1rem;margin:0 0 8px;padding-left:22px">${list}</ul>
+      <p>In total ${sum} of ${o.total} nuclear units on the market ${sum===1?"was":"were"} taken offline. No other companies were affected.</p>`;
+  }
+  const zze=n=>[2,3,4,7,13,14,17].includes(n)?"ze":"z";
+  const of=(h,n)=>n!=null?`${h} ${zze(n)} ${n} ${n===1?"bloku":"bloků"}`:`${h} ${blk(h)}`;
+  const verb=h=>h===1?"odstaven":h<=4?"odstaveny":"odstaveno";
+  const lost=i=>o.dep[i]?`přišla o výrobu ${o.dep[i]} ${o.dep[i]===1?"bloku":"bloků"}`:`výrobu to neovlivnilo, ${o.hit[i]===1?"blok nebyl nasazený":"bloky nebyly nasazené"}`;
+  if(only!=null){const h=o.hit[only]||0;
+    if(!h) return `<p><b>Vaše jaderné bloky odstávka nezasáhla.</b></p>`;
+    return `<p><b>Vaší firmě ${h===1?"byl":h<=4?"byly":"bylo"} ${verb(h)} ${of(h,inst(only))}, ${o.dep[only]?`přišli jste o výrobu ${o.dep[only]} ${o.dep[only]===1?"bloku":"bloků"}`:"výrobu to neovlivnilo, protože jste je nenasadili"}.</b></p>`}
+  if(!sum) return `<p><b>Nakonec šlo jen o preventivní kontrolu, žádný blok nebyl odstaven.</b></p>`;
+  const list=o.hit.map((h,i)=>h?`<li><b>${esc(teamName(i))}</b>: ${verb(h)} ${of(h,inst(i))}, ${lost(i)}</li>`:"").join("");
+  return `<p style="font-size:1.2rem;margin-bottom:4px"><b>Odstávka zasáhla tyto firmy:</b></p><ul style="font-size:1.1rem;margin:0 0 8px;padding-left:22px">${list}</ul>
+    <p>Celkem odstaveno ${sum} z ${o.total} jaderných bloků na trhu. Ostatní firmy zasaženy nebyly.</p>`;
+}
+function statusList(done,label){
+  const c=S.cfg; return `<div class="chips">${c.teams.slice(0,c.nTeams).map((_,i)=>{const d=done(i);
+    return `<div class="chip ${d?"on":""}"><b>${esc(teamName(i))}</b><span>${d?label[0]:label[1]}</span></div>`}).join("")}</div>`;
+}
+function inputsToggle(){return `<div class="row"><button class="btn ghost" data-act="toggleInputs">${S.showInputs?L("Skrýt zadání firem","Hide company inputs"):L("Zobrazit a upravit zadání firem","Show and edit company inputs")}</button>
+  <span class="note">${S.showInputs?L("Pozor, na projektoru tohle uvidí všichni.","Careful, everyone sees this on the projector."):L("Zadání jsou skrytá, aby je studenti nevyčetli z plátna.","Inputs are hidden so students cannot read them off the screen.")}</span></div>`}
+
+/* ---------- routing ---------- */
+const ROUTES_MOD=[["pravidla","Pravidla","Rules"],["portfolia","Portfolia","Portfolios"],["kolo","Kolo","Round"],["vysledky","Výsledky","Results"],["nastaveni","Nastavení","Settings"]];
+const ROUTES_TEAM=[["tym","Můj tým","My team"]];
+function route(){
+  const h=location.hash.replace("#","");
+  const allowed=(isMod()?ROUTES_MOD:ROUTES_TEAM).map(r=>r[0]);
+  if(allowed.includes(h)) return h;
+  if(!isMod()) return "tym";
+  return S.cfg&&S.cfg.phase==="nakup"?"portfolia":"kolo";
+}
+function applyHashRole(){
+  if(location.hash==="#moderator"){
+    S.player=false;S.playerTeam=null;try{sessionStorage.removeItem("mo-player");sessionStorage.removeItem("mo-pteam")}catch(e){}
+    location.hash=""; render(); return true;
+  }
+  if(location.hash==="#hrac"){
+    if(Store.isAdmin&&!S.player){S.player=true;S.playerTeam=null;try{sessionStorage.setItem("mo-player","1");sessionStorage.removeItem("mo-pteam")}catch(e){}}
+    location.hash="tym"; return true;
+  }
+  const m=location.hash.match(/^#hrac-(\d+)$/); if(!m) return false;
+  const i=+m[1]-1;
+  if(Store.isAdmin){S.player=true;S.playerTeam=i;try{sessionStorage.setItem("mo-player","1");sessionStorage.setItem("mo-pteam",i)}catch(e){}}
+  else if(S.team==null){S.team=i;try{sessionStorage.setItem("mo-team",i)}catch(e){}}
+  location.hash="tym"; return true;
+}
+window.addEventListener("hashchange",()=>{if(applyHashRole())return; S.view=null;render()});
+
+/* ---------- render ---------- */
+const app=document.getElementById("app");
+function render(){
+  LANG=S.cfg?.lang||"cs"; document.documentElement.lang=LANG;
+  const ae=document.activeElement;
+  const focus=ae&&ae.id&&app.contains(ae)?{id:ae.id,s:ae.selectionStart,e:ae.selectionEnd}:null;
+  renderHeader();
+  if(Store.authScreen){app.innerHTML=authHTML();return}
+  if(!S.cfgLoaded){app.innerHTML=`<p class="muted">${L("Načítám hru…","Loading the game…")}</p>`;return}
+  if(!S.cfg){app.innerHTML=renderEmpty();bind();return}
+  const r=route();
+  const html=({kolo:viewRound,portfolia:viewPortfolios,vysledky:viewResults,tym:viewTeam,nastaveni:viewSettings,pravidla:()=>`<div class="panel teamview">${rulesHTML()}</div>`}[r])();
+  app.innerHTML=r==="tym"?`<div class="teamview">${html}</div>`:html;
+  bind(); drawQR();
+  if(focus){const el=document.getElementById(focus.id);if(el){el.focus();try{el.setSelectionRange(focus.s,focus.e)}catch(e){}}}
+}
+function renderHeader(){
+  const c=S.cfg;
+  document.getElementById("modeNote").textContent = Store.mode==="db"
+    ? (isMod()?L("Moderátor","Moderator"):L("Hráčské rozhraní","Player view"))
+    : L("Lokální režim na tomto zařízení","Local mode on this device");
+  document.getElementById("brand").firstChild.textContent=(c?.title||"Merit order")+" ";
+  const rb=document.getElementById("roleBox");
+  rb.innerHTML=Store.isAdmin&&S.player?`<span>${L("Hráčské rozhraní","Player view")}</span>`:"";
+  const tabs=document.getElementById("tabs"), cur=route();
+  tabs.innerHTML=!isMod()?"":(ROUTES_MOD).map(([k,cs,en])=>`<a href="#${k}" ${k===cur?'aria-current="page"':""}>${L(cs,en)}</a>`).join("")+`<span class="langsw"><button data-act="lang" data-l="cs" ${LANG==="cs"?'aria-pressed="true"':""}>CZ</button><button data-act="lang" data-l="en" ${LANG==="en"?'aria-pressed="true"':""}>EN</button></span>`;
+  const pills=document.getElementById("roundPills");
+  if(!c||c.phase==="nakup"||!isMod()){pills.innerHTML="";return}
+  const v=viewIdx();
+  pills.innerHTML=c.rounds.map((_,r)=>`<button class="rpill ${closed(r)?"closed":""} ${r===c.current?"current":""} ${r===v&&cur==="kolo"?"viewing":""}"
+    data-act="viewround" data-r="${r}" ${isMod()?"":"disabled"} title="${esc(tMonth(c.rounds[r].month)+", "+tPart(c.rounds[r].part))}${closed(r)?L(" (uzavřeno)"," (closed)"):""}">${RN(r)}</button>`).join("");
+}
+function viewIdx(){return S.view==null?Math.min(S.cfg.current,S.cfg.rounds.length-1):S.view}
+
+function renderEmpty(){
+  if(!Store.isAdmin) return L(`<h1>Hra ještě nezačala</h1><p class="muted">Až ji moderátor založí, objeví se tady.</p>`,`<h1>The game has not started yet</h1><p class="muted">It will appear here once the moderator sets it up.</p>`);
+  return `<h1>${L("Nová hra","New game")}</h1><p>${L("Založí se hra s parametry z verze 2024: 6 technologií, 8 kol, rozpočet 40. Poptávka se přepočítá na počet týmů (základ 27 na 4 týmy).","A game will be created with the 2024 parameters: 6 technologies, 8 rounds, budget 40. Demand is scaled to the number of teams (base 27 for 4 teams).")}</p>
+  <div class="panel row"><label>${L("Počet týmů","Number of teams")} <input type="number" id="newN" min="2" max="30" value="4"></label>
+  <label>${L("Jazyk","Language")} <select id="newLang"><option value="cs">Čeština</option><option value="en">English</option></select></label>
+  <button class="btn" data-act="create">${L("Založit hru","Create game")}</button></div>`;
+}
+
+/* ----- Portfolios (moderator) ----- */
+function marketPanel(){
+  const c=S.cfg, n=c.nTeams, tot=TECHS.map(()=>0);
+  for(let i=0;i<n;i++) basePort(i).forEach((u,k)=>tot[k]+=num(u));
+  const mx=Math.max(1,...tot), [dmin,dmax]=demandRange(c);
+  return `<div class="facts"><div class="fact"><b>${n}</b><span>${L("firem na trhu","companies on the market")}</span></div>
+    <div class="fact"><b>${fmt(dmin,0)} ${L("až","to")} ${fmt(dmax,0)}</b><span>${L("poptávka v kolech","demand per round")}</span></div>
+    <div class="fact"><b>${fmt(tot[3]+tot[4]+tot[5])}</b><span>${L("řiditelné zdroje instalováno","dispatchable capacity installed")}</span></div>
+    <div class="fact"><b>${fmt(tot[0]+tot[1]+tot[2])}</b><span>${L("OZE instalováno","renewables installed")}</span></div></div>
+    <div class="scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Instalováno celkem","Installed in total")}</th><th style="width:60%"></th></tr></thead><tbody>
+    ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td><td>${fmt(tot[k])}</td>
+      <td><div class="bar" style="width:${tot[k]/mx*100}%;background:var(${t.color})"></div></td></tr>`).join("")}</tbody></table></div>
+    <p class="note">${L("Instalovaný výkon není výroba: OZE vyrobí jen část podle počasí (viz Pravidla). Portfolia jednotlivých firem zůstávají tajná.","Installed capacity is not output: renewables produce only a share depending on the weather (see Rules). Individual portfolios stay secret.")}</p>`;
+}
+function rulesHTML(){
+  const c=S.cfg, [dmin,dmax]=demandRange(c), fc=k=>c.rounds.map(R=>num(R.forecast[k]));
+  const rng=k=>`${pct(Math.min(...fc(k)))} ${L("a","and")} ${pct(Math.max(...fc(k)))}`;
+  const table=`<div class="scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Investice za jednotku","Investment per unit")}</th><th>${L("Provozní náklad za nasazenou jednotku","Operating cost per deployed unit")}</th><th>${L("Cena, když je zdroj poslední","Price when this source is last")}</th></tr></thead><tbody>
+  ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td><td>${fmt(c.invest[k])}</td><td>${fmt(c.op[k])}</td><td>${fmt(c.price[k])}</td></tr>`).join("")}
+  </tbody></table></div>`;
+  if(LANG==="en") return `<h2 style="margin-top:0">Rules of the game</h2>
+  <p>You run an energy company. The company with the highest <b>total profit</b> after ${c.rounds.length} rounds wins.</p>
+  <p><b>Buying plants.</b> At the start you buy a portfolio with a budget of ${fmt(c.budget)}. You play the whole game with it; after round ${RN(c.editAfter-1)} you may make only small changes worth at most ${fmt(c.editLimit)}. Unspent budget does not count towards profit.</p>
+  <p><b>A round.</b> Each round is one hour in a given month and time of day. You see the expected demand of the whole market (between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds, with ${c.nTeams} companies on the market) and the weather forecast. You have ${fmtTime(c.timerSec||120)} to decide how many plants to deploy.</p>
+  <p><b>Weather.</b> Nuclear, coal and gas produce their full deployed capacity. Renewables produce only a share depending on the weather: 10 units of solar PV at 20% sun produce 2 units. The forecast may differ from reality. Across rounds the forecast for solar PV ranges between ${rng(0)}, onshore wind between ${rng(1)} and offshore wind between ${rng(2)}.</p>
+  <p><b>The market (merit order).</b> Plants are ranked from the cheapest: renewables, nuclear, coal, gas. They are switched on one after another until demand is covered. The last source needed sets the price, and everyone who sells gets that price. Sources that are not needed sell nothing. If output falls short of demand, the price is ${fmt(c.shortagePrice)} and everything is sold.</p>
+  <p><b>Profit</b> = price × electricity sold − operating costs. You pay the operating cost for every deployed unit, even if it ends up unsold. What you do not deploy costs nothing.</p>
+  ${table}
+  <p style="margin-top:10px"><b>Special events.</b> Something happens in some rounds. Some events are announced in advance, others only become known after gate closure.</p>`;
+  return `<h2 style="margin-top:0">Pravidla hry</h2>
+  <p>Jste energetická firma. Vyhrává ta, která má po ${c.rounds.length} kolech nejvyšší <b>celkový zisk</b>.</p>
+  <p><b>Nákup elektráren.</b> Na začátku nakoupíte portfolio za rozpočet ${fmt(c.budget)}. S tím hrajete celou hru, po kole ${RN(c.editAfter-1)} smíte jen drobné úpravy v hodnotě nejvýše ${fmt(c.editLimit)}. Nevyužitý rozpočet se do zisku nepočítá.</p>
+  <p><b>Kolo.</b> Každé kolo je jedna hodina v určitém měsíci a části dne. Uvidíte očekávanou poptávku celého trhu (v kolech ${fmt(dmin,0)} až ${fmt(dmax,0)}, na trhu je ${c.nTeams} firem) a předpověď počasí. Máte ${fmtTime(c.timerSec||120)} na rozhodnutí, kolik elektráren nasadíte.</p>
+  <p><b>Počasí.</b> Jádro, uhlí a plyn vyrobí celou nasazenou kapacitu. OZE vyrobí jen část podle počasí: 10 jednotek FVE při slunci 20 % vyrobí 2 jednotky. Předpověď se od skutečnosti může lišit. Podle předpovědí se v kolech pohybuje FVE mezi ${rng(0)}, vítr na pevnině mezi ${rng(1)} a vítr na moři mezi ${rng(2)}.</p>
+  <p><b>Trh (merit order).</b> Elektrárny se řadí od nejlevnějších: OZE, jádro, uhlí, plyn. Zapínají se postupně, dokud není pokrytá poptávka. Cenu určí poslední potřebný zdroj a dostanou ji všichni, kdo prodávají. Zdroje, na které už nedošlo, nic neprodají. Když výroba na poptávku nestačí, je cena ${fmt(c.shortagePrice)} a prodá se všechno.</p>
+  <p><b>Zisk</b> = cena × prodaná elektřina − provozní náklady. Provozní náklad platíte za každou nasazenou jednotku, i když se nakonec neprodá. Co nenasadíte, nic nestojí.</p>
+  ${table}
+  <p style="margin-top:10px"><b>Mimořádné události.</b> V některých kolech se něco stane. Některé události oznámí moderátor předem, jiné se ukážou až po uzávěrce trhu.</p>`;
+}
+function viewPortfolios(){
+  const c=S.cfg, n=c.nTeams, buying=c.phase==="nakup", win=c.editWindow, [dmin,dmax]=demandRange(c);
+  let allOk=true; const bad=[];
+  const rows=c.teams.slice(0,n).map((_,i)=>{
+    const own=basePort(i), shown=buying||win?draftPort(i):own;
+    const err=buying?portCheck(shown,null):win?portCheck(shown,own):null;
+    if(err){allOk=false;bad.push(teamName(i))}
+    const nameCell=`<input type="text" class="wide" id="tn-${i}" data-in="tname" data-i="${i}" value="${esc(S.drafts["tn-"+i]??teamName(i))}" aria-label="${L("Název firmy","Company name")} ${i+1}">`;
+    const cells=TECHS.map((t,k)=>{
+      const changed=win&&num(shown[k])!==num(own[k]);
+      if(!buying) return `<td>${fmt(shown[k])}${changed?` <span class="note">(${L("z","from")} ${fmt(own[k])})</span>`:""}</td>`;
+      const id=`p-${i}-${k}`;return `<td><input type="number" min="0" step="1" id="${id}" data-in="port" data-i="${i}" data-k="${k}" value="${esc(S.drafts[id]??shown[k])}" aria-label="${esc(teamName(i))}, ${t.name}"></td>`}).join("");
+    return `<tr><td>${nameCell}</td>${cells}<td>${fmt(cost(shown))}</td><td>${err?`<span class="warn">${esc(err)}</span>`:win?`<span class="note">${L("změny","changes")} ${fmt(traded(shown,own))} ${L("z","of")} ${fmt(c.editLimit)}</span>`:""}</td></tr>`;
+  }).join("");
+  const table=`<div class="panel scroll"><table><thead><tr><th>${L("Firma","Company")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}</th>`).join("")}<th>${L("Hodnota","Value")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  let h;
+  if(buying) h=`<h1>${L("Nákup elektráren","Buying power plants")}</h1>
+    <p>${L(`Každá firma nakupuje jednou, před prvním kolem, za rozpočet ${fmt(c.budget)}. Cena za jednotku: ${TECHS.map((t,k)=>`${t.name} ${fmt(c.invest[k])}`).join(", ")}. Poptávka celého trhu se bude v kolech pohybovat mezi ${fmt(dmin,0)} a ${fmt(dmax,0)}.`,
+      `Each company buys once, before the first round, with a budget of ${fmt(c.budget)}. Price per unit: ${TECHS.map((t,k)=>`${t.name} ${fmt(c.invest[k])}`).join(", ")}. Demand of the whole market will range between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds.`)}</p>
+    <div class="panel row" style="align-items:center;gap:20px"><div class="qr" data-qr="${esc(baseUrl()+"#hrac")}"></div>
+      <div><b>${L("Odkaz pro týmy","Link for teams")}</b><p style="margin:6px 0 0;word-break:break-all">${esc(baseUrl()+"#hrac")}</p><p class="note">${L("Naskenujte nebo opište, vyberte svůj tým a pojmenujte firmu.","Scan or type it in, pick your team and name your company.")}</p></div></div>
+    <div class="panel">${statusList(i=>hasPort(i),[L("nakoupeno","bought"),L("čeká","waiting")])}${inputsToggle()}</div>
+    ${S.showInputs?table:""}
+    <div class="row"><button class="btn" data-act="start" ${allOk?"":"disabled"}>${L("Uzavřít nákup a ukázat trh","Close buying and show the market")}</button>
+    ${allOk?"":`<span class="warn">${L("Pravidla nesplňuje:","Not within the rules:")} ${esc(bad.join(", "))}.</span>`}</div>`;
+  else if(win) h=`<h1>${L("Úpravy portfolií","Portfolio adjustments")}</h1><div class="banner">${L(`Okno úprav je otevřené. Každá firma může prodat a dokoupit elektrárny v hodnotě nejvýše ${fmt(c.editLimit)}, celkem pořád v rozpočtu ${fmt(c.budget)}.`,`The adjustment window is open. Each company may sell and buy plants worth at most ${fmt(c.editLimit)}, staying within the budget of ${fmt(c.budget)} overall.`)}</div>
+    <div class="panel">${statusList(i=>traded(draftPort(i),basePort(i))>0,[L("upraveno","changed"),L("beze změny","unchanged")])}${inputsToggle()}</div>
+    ${S.showInputs?table:""}
+    <div class="row"><button class="btn" data-act="closeEdit">${L("Uzavřít úpravy a potvrdit nová portfolia","Close adjustments and confirm new portfolios")}</button>
+    <span class="note">${L("Portfolia, která pravidla nesplní, zůstanou beze změny.","Portfolios that break the rules stay unchanged.")}</span></div>`;
+  else h=`<h1>${L("Trh po nákupu","The market after buying")}</h1><div class="panel">${marketPanel()}</div>
+    ${c.current===0&&!closed(0)?`<div class="row"><a class="btn" href="#kolo" style="text-decoration:none">${L("Přejít na kolo I.","Go to round I")}</a></div>`:""}
+    <h2>${L("Portfolia jednotlivých firem","Individual portfolios")}</h2><div class="panel">${inputsToggle()}</div>${S.showInputs?table:""}
+    <div class="row"><button class="btn ghost" data-act="openEdit">${L("Otevřít úpravy portfolií","Open portfolio adjustments")}</button>
+    <span class="note">${L(`Úpravy jsou plánované po kole ${RN(c.editAfter-1)}`,`Adjustments are planned after round ${RN(c.editAfter-1)}.`)}</span></div>`;
+  return h;
+}
+
+/* ----- Round view (moderator) ----- */
+function viewRound(){
+  const c=S.cfg;
+  if(c.phase==="nakup") return `<h1>${L("Hra ještě neběží","The game is not running yet")}</h1><p>${L("Nejdřív firmy nakoupí elektrárny.","First the companies buy their plants.")}</p><a class="btn" href="#portfolia" style="text-decoration:none;display:inline-block">${L("Přejít na nákup","Go to buying")}</a>`;
+  const r=viewIdx(), R=c.rounds[r], isClosed=closed(r), res=c.results[r], isCur=r===c.current, st=stage(r), A=roundParams(c,r,true);
+  const full=isClosed&&st>=3;
+  let h=`<h1>${roundTitle(r,R)}</h1>`;
+  if(r<=c.current){
+    if(!isClosed||st===1) h+=eventBanner(A.visibleEv,r,false);
+    else h+=eventBanner(res.ev,r,st>=3,outageHTML(res,null));
+  }
+  h+=`<div class="facts">
+    <div class="fact"><b>${fmt(full?res.demand:A.demand,1)}</b><span>${L("poptávka","demand")}</span></div>
+    ${TECHS.slice(0,3).map((t,k)=>`<div class="fact"><b>${pct(R.forecast[k])}</b><span><i class="sw" style="background:var(${t.color})"></i>${t.name}, ${L("předpověď","forecast")}</span></div>`).join("")}
+    ${full?TECHS.slice(0,3).map((t,k)=>`<div class="fact"><b>${pct(res.lf[k])}</b><span>${t.name}, ${L("skutečnost","actual")}</span></div>`).join(""):""}
+  </div>`;
+  if(c.editWindow) h+=`<div class="banner">${L(`Je otevřené okno úprav portfolií. Nové kolo uzavři až po <a href="#portfolia">uzavření úprav</a>.`,`The portfolio adjustment window is open. Close the round only after <a href="#portfolia">closing the adjustments</a>.`)}</div>`;
+  if(isClosed&&st<3){
+    const post=EVENTS[res.ev]?.when==="post";
+    if(st===1) h+=`<div class="panel"><h2 style="margin-top:0">${L("Uzávěrka trhu","Gate closure")}</h2><p>${L("Nabídky jsou uzavřené, výsledek je spočítaný a čeká na odhalení.","Bids are closed, the result is calculated and waiting to be revealed.")}</p>
+      ${statusList(i=>!!alloc(r,i),[L("odesláno","submitted"),L("nic nenabídla","no bid")])}
+      <button class="btn" data-act="reveal" data-r="${r}">${post?L("Odhalit, co se v kole stalo","Reveal what happened"):L("Odhalit výsledek trhu","Reveal the market result")}</button></div>`;
+    else h+=`<div class="row"><button class="btn" data-act="reveal" data-r="${r}">${L("Ukázat výsledek trhu","Show the market result")}</button></div>`;
+    return h;
+  }
+  if(isClosed){
+    h+=`<div class="panel">${resultHeadline(res)}<div class="chart ${S.lastAnimated===r?"":"reveal"}">${meritChart(res)}</div>${legend()}</div>`;
+    S.lastAnimated=r;
+    h+=`<h2>${L("Výsledek firem v kole","Company results in this round")}</h2><div class="panel scroll">${roundTeamTable(r,res)}</div>
+    <div class="row">
+      ${c.current===r && r<c.rounds.length-1?`<button class="btn" data-act="next">${L(`Pokračovat do kola ${RN(r+1)}`,`Continue to round ${RN(r+1)}`)}</button>`:""}
+      ${r===c.rounds.length-1?`<a class="btn" href="#vysledky" style="text-decoration:none">${L("Konečné pořadí","Final ranking")}</a>`:""}
+      ${c.current===r&&r+1===c.editAfter&&!c.editWindow?`<button class="btn ghost" data-act="openEdit">${L("Otevřít úpravy portfolií","Open portfolio adjustments")}</button>`:""}
+      <button class="btn ghost" data-act="reopen" data-r="${r}">${L("Znovu otevřít kolo","Reopen round")}</button></div>`;
+    return h;
+  }
+  if(!isCur){
+    return h+`<div class="panel"><p>${L(`Toto kolo ještě nezačalo. Aktuální je kolo ${RN(c.current)}`,`This round has not started yet. The current round is ${RN(c.current)}.`)}</p>
+      <button class="btn ghost" data-act="viewround" data-r="${c.current}">${L(`Přejít na kolo ${RN(c.current)}`,`Go to round ${RN(c.current)}`)}</button></div>`;
+  }
+  const n=c.nTeams; let submitted=0; for(let i=0;i<n;i++) if(alloc(r,i)) submitted++;
+  h+=`<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div>${countdownHTML("big")}</div>
+      <div class="row">${c.roundEndsAt?`<button class="btn ghost" data-act="timerAdd">${L("Přidat 30 s","Add 30 s")}</button><button class="btn ghost" data-act="timerStop">${L("Zastavit odpočet","Stop timer")}</button>`
+        :`<button class="btn" data-act="timerStart">${L("Spustit odpočet","Start timer")} ${fmtTime(c.timerSec||120)}</button>`}</div></div>
+    ${statusList(i=>!!alloc(r,i),[L("odesláno","submitted"),L("čeká","waiting")])}
+    <p class="note">${L(`Odeslalo ${submitted} z ${n} firem.`,`${submitted} of ${n} companies have submitted.`)}${c.autoReveal?L(" Až odešlou všechny firmy nebo vyprší čas, trh se uzavře a výsledek se ukáže."," When all companies have submitted or time runs out, the market closes and the result is shown."):""}</p></div>
+  <div class="panel">${inputsToggle()}</div>`;
+  if(S.showInputs){
+    const rows=c.teams.slice(0,n).map((_,i)=>{
+      const p=basePort(i), a=alloc(r,i);
+      return `<tr><td class="name">${esc(teamName(i))}</td>${TECHS.map((t,k)=>{
+        const id=`a-${r}-${i}-${k}`, v=S.drafts[id]??(a?a[k]:"");
+        if(num(p[k])===0) return `<td class="note">–</td>`;
+        return `<td><input type="number" min="0" max="${p[k]}" step="1" inputmode="numeric" id="${id}" data-in="alloc" data-r="${r}" data-i="${i}" data-k="${k}"
+          value="${esc(v)}" class="${num(v)>num(p[k])?"bad":""}" aria-label="${esc(teamName(i))}, ${t.name}"><span class="note"> / ${fmt(p[k])}</span></td>`}).join("")}</tr>`;
+    }).join("");
+    h+=`<div class="panel row"><label for="ev-${r}">${L("Událost v kole","Event in this round")}</label>
+      <select id="ev-${r}" data-in="event" data-r="${r}">${Object.entries(EVENTS).map(([k,E])=>`<option value="${k}" ${A.ev===k?"selected":""}>${E.name}${E.when==="post"&&k!=="none"?L(" (odhalí se až po uzávěrce)"," (revealed after gate closure)"):""}</option>`).join("")}</select></div>
+    <div class="panel scroll"><table><thead><tr><th>${L("Firma","Company")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}<br><span class="note">${L("nasazeno / vlastní","deployed / owned")}</span></th>`).join("")}</tr></thead>
+      <tbody>${rows}</tbody></table><p class="note" style="margin-top:10px">${L("Tady můžeš zadat nasazení za firmu, která nemá vlastní zařízení. Hodnoty nad vlastní kapacitou se při výpočtu ořežou.","Here you can enter deployment for a company without its own device. Values above owned capacity are capped in the calculation.")}</p></div>`;
+  }
+  h+=`<div class="row"><button class="btn" data-act="close" data-r="${r}" ${S.actuals&&S.frozen&&!c.editWindow?"":"disabled"}>${L("Uzavřít trh","Close the market")}</button></div>`;
+  return h;
+}
+function resultHeadline(res){
+  const m=res.marginal;
+  const who=m===-1?L("nedostatek výroby","supply shortage"):Array.isArray(m)?m.map(t=>TECHS[t].name).join(" + "):TECHS[m].name;
+  return `<div class="facts">
+    <div class="fact"><b style="color:var(--price)">${fmt(res.price)}</b><span>${L("cena v kole","price in this round")}</span></div>
+    <div class="fact"><b>${esc(who)}</b><span>${res.shortage?L("poptávka nebyla pokryta","demand was not covered"):L("poslední zdroj v merit orderu","last source in the merit order")}</span></div>
+    <div class="fact"><b>${fmt(res.total,1)}</b><span>${L("nabídnutá výroba","output offered")}</span></div>
+    <div class="fact"><b>${fmt(res.demand,1)}</b><span>${L("poptávka","demand")}</span></div></div>`;
+}
+function legend(){return `<div class="legend">${TECHS.map(t=>`<span><i class="sw" style="background:var(${t.color})"></i>${t.name}</span>`).join("")}
+  <span><i class="sw" style="background:var(--price)"></i>${L("cena","price")}</span><span>${L("světlejší část: nabídnuto, ale nevyrobeno","lighter part: offered but not produced")}</span></div>`}
+function meritChart(res){
+  const W=860,H=360,ML=46,B=50,T=16,Rr=16;
+  const xmax=Math.max(res.total,res.demand)*1.06||1;
+  const ymax=Math.max(res.price,...res.priceLevels.map(Number),S.cfg.shortagePrice)*1.18;
+  const X=v=>ML+(v/xmax)*(W-ML-Rr), Y=v=>H-B-(v/ymax)*(H-B-T);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Merit order">`;
+  for(let y=0;y<=ymax;y+=0.5){s+=`<line x1="${ML}" x2="${W-Rr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)" stroke-width="${y%1===0?1:.5}"/>`;
+    if(y%1===0)s+=`<text x="${ML-8}" y="${Y(y)+4}" text-anchor="end">${fmt(y)}</text>`}
+  const order=TECHS.map((_,t)=>t).sort((a,b)=>res.priceLevels[a]-res.priceLevels[b]||a-b);
+  let cum=0;
+  order.forEach(t=>{
+    const sup=res.supply[t]; if(sup<=0) return;
+    const dis=res.dispatch[t], pl=Number(res.priceLevels[t]);
+    const x0=X(cum), xd=X(cum+dis), x1=X(cum+sup);
+    if(dis>0) s+=`<rect class="blk" x="${x0}" y="${Y(pl)}" width="${Math.max(0,xd-x0)}" height="${Y(0)-Y(pl)}" fill="var(${TECHS[t].color})"><title>${TECHS[t].name}: ${L("vyrobeno","produced")} ${fmt(dis,1)} ${L("z","of")} ${fmt(sup,1)}</title></rect>`;
+    if(sup-dis>1e-6) s+=`<rect class="blk" x="${xd}" y="${Y(pl)}" width="${Math.max(0,x1-xd)}" height="${Y(0)-Y(pl)}" fill="var(${TECHS[t].color})" opacity=".28"><title>${TECHS[t].name}: ${L("nevyrobeno","not produced")} ${fmt(sup-dis,1)}</title></rect>`;
+    if(x1-x0>TECHS[t].name.length*7+12) s+=`<text x="${(x0+x1)/2}" y="${Y(pl)-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${TECHS[t].name}</text>`;
+    cum+=sup;
+  });
+  if(res.shortage){
+    s+=`<rect x="${X(res.total)}" y="${Y(res.price)}" width="${X(res.demand)-X(res.total)}" height="${Y(0)-Y(res.price)}" fill="none" stroke="var(--warn)" stroke-dasharray="5 4"/>
+    <text x="${X(res.demand)-6}" y="${T+28}" text-anchor="end" style="fill:var(--warn);font-weight:700">${L("chybí","missing")} ${fmt(res.demand-res.total,1)}</text>`;
+  }
+  s+=`<line x1="${X(res.demand)}" x2="${X(res.demand)}" y1="${T}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="${X(res.demand)-6}" y="${T+12}" text-anchor="end" style="fill:var(--ink);font-weight:700">${L("poptávka","demand")} ${fmt(res.demand,1)}</text>
+    <line x1="${ML}" x2="${W-Rr}" y1="${Y(res.price)}" y2="${Y(res.price)}" stroke="var(--price)" stroke-width="2.5"/>
+    <text x="${ML+6}" y="${Y(res.price)-6}" style="fill:var(--price);font-weight:700">${L("cena","price")} ${fmt(res.price)}</text>
+    <line x1="${ML}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink-2)"/>
+    ${(()=>{const step=[1,2,5,10,20,25,50,100].find(v=>xmax/v<=12)||100;let t="";
+      for(let x=0;x<=xmax+1e-9;x+=step)t+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(0)+5}" stroke="var(--ink-2)"/><text x="${X(x)}" y="${Y(0)+19}" text-anchor="middle">${fmt(x)}</text>`;return t})()}
+    <text x="${W-Rr}" y="${H-4}" text-anchor="end" style="font-weight:600">${L("vyrobená elektřina (jednotky)","electricity produced (units)")}</text>
+    <text x="${ML-36}" y="${T-2}" style="font-weight:600">${L("cena","price")}</text></svg>`;
+  return s;
+}
+function roundTeamTable(r,res){
+  const c=S.cfg, n=c.nTeams;
+  const rows=c.teams.slice(0,n).map((_,i)=>({name:teamName(i),i,t:res.team[i]||{energy:0,rev:0,cost:0,profit:0}})).sort((a,b)=>b.t.profit-a.t.profit);
+  return `<table><thead><tr><th>${L("Firma","Company")}</th><th>${L("Prodaná energie","Energy sold")}</th><th>${L("Tržba","Revenue")}</th><th>${L("Provozní náklady","Operating costs")}</th><th>${L("Zisk v kole","Round profit")}</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td class="name">${esc(x.name)}</td><td>${fmt(x.t.energy)}</td><td>${fmt(x.t.rev)}</td><td>${fmt(x.t.cost)}</td>
+    <td class="${x.t.profit<0?"warn":""}"><b>${fmt(x.t.profit)}</b></td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ----- Results ----- */
+function viewResults(){
+  const c=S.cfg, n=c.nTeams, tot=teamTotals(), me=myTeam();
+  const closedR=c.rounds.map((_,r)=>r).filter(revealed);
+  if(!closedR.length) return `<h1>${L("Výsledky","Results")}</h1><p class="muted">${L("Zatím neskončilo žádné kolo.","No round has finished yet.")}</p>`;
+  const rows=c.teams.slice(0,n).map((_,i)=>({name:teamName(i),i,v:tot[i]})).sort((a,b)=>b.v-a.v);
+  const mx=Math.max(1,...rows.map(x=>Math.abs(x.v)));
+  let h=`<h1>${closedR.length===c.rounds.length?L("Konečné pořadí","Final ranking"):L("Průběžné pořadí po kole ","Standings after round ")+RN(closedR[closedR.length-1])}</h1>
+  <div class="panel scroll"><table class="lead"><tbody>
+  ${rows.map((x,k)=>`<tr class="${k===0?"first":""}" ${x.i===me?'style="background:var(--surface-2)"':""}><td style="width:2.5em">${k+1}.</td><td class="name">${esc(x.name)}</td>
+    <td style="width:50%"><div class="bar ${x.v<0?"neg":""}" style="width:${Math.abs(x.v)/mx*100}%"></div></td><td><b>${fmt(x.v)}</b></td></tr>`).join("")}
+  </tbody></table></div>`;
+  if(!isMod()) return h+`<div class="panel"><h2 style="margin-top:0">${L("Cena v jednotlivých kolech","Price per round")}</h2>${priceHistory()}</div>`;
+  return h+`<div class="grid2"><div class="panel"><h2 style="margin-top:0">${L("Cena v jednotlivých kolech","Price per round")}</h2>${priceHistory()}</div>
+  <div class="panel scroll"><h2 style="margin-top:0">${L("Zisk po kolech","Profit per round")}</h2><table><thead><tr><th>${L("Firma","Company")}</th>${closedR.map(r=>`<th>${RN(r)}</th>`).join("")}</tr></thead><tbody>
+  ${c.teams.slice(0,n).map((_,i)=>`<tr><td class="name">${esc(teamName(i))}</td>${closedR.map(r=>{const p=c.results[r].team[i]?.profit??0;return `<td class="${p<0?"warn":""}">${fmt(p,1)}</td>`}).join("")}</tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+function priceHistory(){
+  const c=S.cfg, W=420,H=200,ML=30,B=26,T=14;
+  const ymax=Math.max(c.shortagePrice,...c.price.map(Number))*1.15, bw=(W-ML-10)/c.rounds.length;
+  const Y=v=>H-B-(v/ymax)*(H-B-T);
+  let s=`<div class="chart small"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L("Cena po kolech","Price per round")}">`;
+  for(let y=0;y<=ymax;y+=1)s+=`<line x1="${ML}" x2="${W-10}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ML-6}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  c.rounds.forEach((R,r)=>{
+    const x=ML+r*bw+bw*.18, res=revealed(r)?c.results[r]:null;
+    if(res){const m=res.marginal, col=m===-1?"--ink":Array.isArray(m)?TECHS[m[0]].color:TECHS[m].color;
+      s+=`<rect x="${x}" y="${Y(res.price)}" width="${bw*.64}" height="${Y(0)-Y(res.price)}" fill="var(${col})"><title>${RN(r)}: ${L("cena","price")} ${fmt(res.price)}</title></rect>
+      <text x="${x+bw*.32}" y="${Y(res.price)-4}" text-anchor="middle" style="fill:var(--ink)">${fmt(res.price)}</text>`}
+    s+=`<text x="${x+bw*.32}" y="${H-8}" text-anchor="middle">${RN(r)}</text>`;
+  });
+  return s+`</svg></div><p class="note">${L("Barva sloupce ukazuje zdroj, který cenu nastavil. Tmavý sloupec znamená nedostatek výroby.","The bar colour shows which source set the price. A dark bar means a supply shortage.")}</p>`;
+}
+
+/* ----- Team view ----- */
+function viewTeam(){
+  const c=S.cfg, n=c.nTeams, i=myTeam();
+  const rulesBox=open=>`<details class="panel" ${open?"open":""}><summary><b>${L("Pravidla hry","Rules of the game")}</b>${open?L(" (přečtěte si před nákupem)"," (read before buying)"):""}</summary><div style="margin-top:12px">${rulesHTML()}</div></details>`;
+  if(i==null||i>=n){
+    return `<h1>${L("Vyberte svůj tým","Choose your team")}</h1><p>${L("Zvolte tým, který vám přidělil moderátor. Volbu potom už nejde změnit.","Pick the team the moderator assigned to you. You cannot change it afterwards.")}</p>
+    <div class="chips">${c.teams.slice(0,n).map((_,k)=>`<button class="chip pick" data-act="pickTeam" data-i="${k}"><b>${L("Tým","Team")} ${k+1}</b>${!/^Tým \d+$/.test(c.teams[k]||"")&&teamName(k)!==tName("Tým "+(k+1))?`<span>${esc(teamName(k))}</span>`:""}</button>`).join("")}</div>`;
+  }
+  const ro=!Store.isAdmin&&!Store.canWrite, buying=c.phase==="nakup", win=c.editWindow;
+  const own=basePort(i), myName=latest(i,"name","nameAt"), [dmin,dmax]=demandRange(c);
+  const canSwitch=buying&&!hasPort(i)&&(!Store.isAdmin||S.player);
+  let h=`<h1>${esc(teamName(i))}</h1><p class="note">${L("Tým","Team")} ${i+1}${canSwitch?` <button class="linkbtn" data-act="unpickTeam">${L("Vybrali jsme špatný tým","We picked the wrong team")}</button>`:""}</p>`;
+  if(ro) h+=`<p class="note">${L("Tady můžete jen sledovat. Zadání za firmu udělá moderátor.","You can only watch here. The moderator enters your company's decisions.")}</p>`;
+  if(buying&&!ro){
+    const namePanel=`<div class="panel"><label for="cn"><b>${myName?L("Název vaší energetické firmy","Your energy company's name"):L("Nejdřív pojmenujte svou energetickou firmu","First, name your energy company")}</b></label>
+      <div class="row" style="margin-top:8px"><input type="text" id="cn" class="wide" style="max-width:340px" data-in="cname" maxlength="40" value="${esc(S.drafts.cn??myName??"")}" placeholder="${L("např. Severočeská energetika","e.g. Northern Power")}">
+      <button class="btn ${myName?"ghost":""}" data-act="saveName">${L("Uložit název","Save name")}</button></div></div>`;
+    if(!myName) return h+namePanel;
+    h+=namePanel;
+  }
+  if(!buying&&c.rounds.some((_,r)=>revealed(r))){
+    const tt=teamTotals(), rank=tt.map((v,k)=>({v,k})).sort((a,b)=>b.v-a.v).findIndex(x=>x.k===i)+1;
+    h+=`<div class="facts"><div class="fact"><b>${fmt(tt[i])}</b><span>${L("celkový zisk","total profit")}</span></div><div class="fact"><b>${L(`${rank}. z ${n}`,`${rank} of ${n}`)}</b><span>${L("pořadí","rank")}</span></div></div>`;
+  }
+  const editable=(buying||win)&&!ro, cur=buying||win?draftPort(i):own;
+  const units=TECHS.map((_,k)=>num(S.drafts[`tp-${k}`]??cur[k]));
+  const err=buying?portCheck(units,null):win?portCheck(units,own):null;
+  const portH=`<h2>${buying?L("Nákup elektráren","Buying power plants"):win?L("Úprava portfolia","Portfolio adjustment"):L("Vaše elektrárny","Your power plants")}</h2><div class="panel scroll">
+    ${buying?`<p>${L(`Nakupujete jednou na celou hru (8 kol). Rozpočet ${fmt(c.budget)}. Poptávka celého trhu se bude v kolech pohybovat mezi ${fmt(dmin,0)} a ${fmt(dmax,0)}, na trhu je ${n} firem.`,`You buy once for the whole game (8 rounds). Budget ${fmt(c.budget)}. Demand of the whole market will range between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds, with ${n} companies on the market.`)}</p>`:""}
+    ${win?`<p>${L(`Můžete prodat a dokoupit elektrárny v hodnotě nejvýše ${fmt(c.editLimit)}. Celkem musíte zůstat v rozpočtu ${fmt(c.budget)}.`,`You may sell and buy plants worth at most ${fmt(c.editLimit)}. Overall you must stay within the budget of ${fmt(c.budget)}.`)}</p>`:""}
+    <table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Cena","Price")}</th>${win?`<th>${L("Teď","Now")}</th>`:""}<th>${editable?L("Jednotek","Units"):L("Vlastníte","You own")}</th></tr></thead><tbody>
+    ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td><td>${fmt(c.invest[k])}</td>${win?`<td>${fmt(own[k])}</td>`:""}
+    <td>${editable?`<input type="number" min="0" step="1" id="tp-${k}" data-in="tport" data-k="${k}" value="${esc(S.drafts["tp-"+k]??cur[k])}">`:fmt(own[k])}</td></tr>`).join("")}
+    </tbody></table>
+    ${editable?`<p class="${err?"warn":"note"}" style="margin-top:8px">${err?esc(err):L(`Hodnota portfolia ${fmt(cost(units))} z ${fmt(c.budget)}`,`Portfolio value ${fmt(cost(units))} of ${fmt(c.budget)}`)+(win?L(`, změny ${fmt(traded(units,own))} z ${fmt(c.editLimit)}`,`, changes ${fmt(traded(units,own))} of ${fmt(c.editLimit)}`):"")+(err?"":".")}</p>
+      <button class="btn" data-act="savePort" ${err?"disabled":""}>${win?L("Uložit úpravu","Save adjustment"):L("Uložit nákup","Save purchase")}</button>
+      <span class="note">${hasPort(i)?L(" Uloženo, do uzavření můžete měnit."," Saved, you can change it until closing."):""}</span>`:""}
+    </div>`;
+  if(buying) h+=rulesBox(!hasPort(i));
+  if(buying||win) h+=portH;
+  if(buying) return h+`<p class="muted">${L("Kola začnou, až moderátor uzavře nákup.","Rounds start once the moderator closes buying.")}</p>`;
+
+  const r=c.current, R=c.rounds[r], A=roundParams(c,r,true);
+  if(!closed(r)){
+    const a=alloc(r,i), locked=deadlinePassed()||ro;
+    h+=`<h2>${roundTitle(r,R)}</h2>${eventBanner(A.visibleEv,r,false)}
+    <div class="facts"><div class="fact">${countdownHTML("")}</div><div class="fact"><b>${fmt(A.demand,1)}</b><span>${L("očekávaná poptávka","expected demand")}</span></div>
+    ${TECHS.slice(0,3).map((t,k)=>`<div class="fact"><b>${pct(R.forecast[k])}</b><span>${t.name}, ${L("předpověď","forecast")}</span></div>`).join("")}</div>
+    <div class="panel scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Vlastníte","You own")}</th><th>${L("Nasadit v kole","Deploy this round")}</th><th>${L("Provozní náklad","Operating cost")}</th></tr></thead><tbody>
+    ${TECHS.filter((_,k)=>num(own[k])>0).map(t=>{const k=TECHS.indexOf(t),id=`ta-${k}`,v=S.drafts[id]??(a?a[k]:"");return `<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td><td>${fmt(own[k])}</td>
+      <td><input type="number" min="0" max="${own[k]}" step="1" id="${id}" data-in="talloc" data-k="${k}" value="${esc(v)}" class="${num(v)>num(own[k])?"bad":""}" ${locked?"disabled":""}></td>
+      <td class="note">${fmt(A.op[k])} ${L("za jednotku","per unit")}</td></tr>`}).join("")||`<tr><td colspan="4">${L("Nemáte žádné elektrárny.","You have no power plants.")}</td></tr>`}
+    </tbody></table>
+    ${ro?"":deadlinePassed()?`<p class="warn" style="margin-top:10px">${L("Uzávěrka proběhla, nasazení už nejde změnit.","Gate closure has passed, deployment can no longer be changed.")}${a?"":L(" Vaše firma v tomto kole nic nenabídla."," Your company offered nothing this round.")}</p>`
+      :`<div class="row" style="margin-top:10px"><button class="btn" data-act="saveAlloc">${L("Odeslat nasazení","Submit deployment")}</button><span class="status ${a?"on":""}">${a?L("odesláno, do uzávěrky můžete změnit","submitted, you can change it until gate closure"):L("zatím neodesláno","not submitted yet")}</span></div>`}</div>`;
+  }else if(stage(r)<3){
+    const res=c.results[r];
+    h+=`<h2>${L(`${RN(r)} kolo: uzávěrka proběhla`,`Round ${RN(r)}: gate closed`)}</h2>`;
+    if(stage(r)===2) h+=eventBanner(res.ev,r,true,res.outage?outageHTML(res,i):"");
+    h+=`<div class="panel"><p>${L("Nabídky jsou uzavřené. Výsledek kola ukáže moderátor na plátně.","Bids are closed. The moderator will show the round result on the screen.")}</p></div>`;
+  }else if(r<c.rounds.length-1){
+    h+=`<div class="panel"><p>${L(`Kolo ${RN(r)} je vyhodnocené. Počkejte, až moderátor otevře další kolo.`,`Round ${RN(r)} is settled. Wait for the moderator to open the next round.`)}</p></div>`;
+  }
+  if(!win) h+=portH;
+  const lastR=[...c.rounds.keys()].filter(revealed).pop();
+  if(lastR!=null){const res=c.results[lastR], t=res.team[i], E=EVENTS[res.ev];
+    h+=`<h2>${L(`Vaše firma v kole ${RN(lastR)}`,`Your company in round ${RN(lastR)}`)}</h2><div class="panel">
+    ${E&&res.ev!=="none"?`<p><b>${E.name}.</b></p>${outageHTML(res,i)}`:""}
+    <p>${L(`Cena ${fmt(res.price)}. Prodali jste ${fmt(t.energy)}, tržba ${fmt(t.rev)}, provozní náklady ${fmt(t.cost)}, zisk <b>${fmt(t.profit)}</b>.`,`Price ${fmt(res.price)}. You sold ${fmt(t.energy)}, revenue ${fmt(t.rev)}, operating costs ${fmt(t.cost)}, profit <b>${fmt(t.profit)}</b>.`)}</p>
+    <p class="note">${L("Celý výsledek trhu je na plátně moderátora.","The full market result is on the moderator's screen.")}</p></div>`}
+  return h+rulesBox(false);
+}
+
+/* ----- Settings ----- */
+function viewSettings(){
+  const c=S.cfg, A=S.actuals?.lf, lockN=c.phase!=="nakup";
+  return `<h1>${L("Nastavení hry","Game settings")}</h1>
+  <div class="banner">${L("Tahle stránka je jen pro tebe: obsahuje skutečné počasí a plán událostí. Před promítáním přepni na záložku Kolo nebo Portfolia.","This page is for you only: it contains the actual weather and the event plan. Switch to Round or Portfolios before projecting.")}</div>
+  <div class="panel row">
+    <label>${L("Jazyk hry","Game language")} <select id="s-lang" data-in="cfg" data-f="lang"><option value="cs" ${LANG==="cs"?"selected":""}>Čeština</option><option value="en" ${LANG==="en"?"selected":""}>English</option></select></label>
+    <label>${L("Název hry","Game title")} <input type="text" id="s-title" data-in="cfg" data-f="title" value="${esc(c.title)}"></label>
+    <label>${L("Počet týmů","Number of teams")} <input type="number" id="s-n" data-in="cfg" data-f="nTeams" min="2" max="30" value="${c.nTeams}" ${lockN?"disabled":""}></label>
+    <span class="note" style="flex-basis:100%">${lockN?L("Počet týmů jde změnit jen ve fázi nákupu. Pro změnu začni hru znovu (dole na této stránce).","The number of teams can only be changed during buying. To change it, restart the game (bottom of this page)."):L("Po změně počtu týmů se poptávka ve všech kolech přepočítá ve stejném poměru. Rozpočet, ceny a počasí jsou na týmu nezávislé a zůstávají.","Changing the number of teams rescales demand in all rounds proportionally. Budget, prices and weather do not depend on it and stay the same.")}</span>
+    <label>${L("Rozpočet","Budget")} <input type="number" id="s-b" data-in="cfg" data-f="budget" value="${c.budget}" ${lockN?"disabled":""}></label>
+    <label>${L("Cena při nedostatku","Shortage price")} <input type="number" id="s-sp" step="0.1" data-in="cfg" data-f="shortagePrice" value="${c.shortagePrice}"></label>
+  </div>
+  <div class="panel row">
+    <label>${L("Úpravy portfolií po kole","Portfolio adjustments after round")} <input type="number" id="s-ea" data-in="cfg" data-f="editAfter" min="1" max="7" value="${c.editAfter}"></label>
+    <label>${L("Limit hodnoty změn","Change value limit")} <input type="number" id="s-el" data-in="cfg" data-f="editLimit" min="0" value="${c.editLimit}"></label>
+    <label>${L("Čas na kolo (s)","Time per round (s)")} <input type="number" id="s-ts" data-in="cfg" data-f="timerSec" min="10" step="10" value="${c.timerSec||120}"></label>
+    <label><input type="checkbox" id="s-ar" data-in="cfg" data-f="autoReveal" ${c.autoReveal?"checked":""}> ${L("Uzavřít trh sám, když odešlou všichni nebo vyprší čas","Close the market automatically when everyone has submitted or time runs out")}</label>
+  </div>
+  <h2>${L("Technologie","Technologies")}</h2><div class="panel scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Investice za jednotku","Investment per unit")}</th><th>${L("Provozní náklad za nasazenou jednotku","Operating cost per deployed unit")}</th><th>${L("Cena, když je zdroj poslední","Price when this source is last")}</th></tr></thead><tbody>
+  ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td>
+    ${["invest","op","price"].map(f=>`<td><input type="number" step="0.1" id="s-${f}-${k}" data-in="tech" data-f="${f}" data-k="${k}" value="${c[f][k]}" ${f==="invest"&&lockN?"disabled":""}></td>`).join("")}</tr>`).join("")}
+  </tbody></table><p class="note">${L("Zdroje se stejnou cenou se při výpočtu dělí o výrobu poměrně.","Sources with the same price share the dispatch proportionally.")}</p></div>
+  <h2>${L("Kola","Rounds")}</h2><div class="panel scroll"><table><thead><tr><th>${L("Kolo","Round")}</th><th>${L("Měsíc","Month")}</th><th>${L("Část dne","Time of day")}</th><th>${L("Událost","Event")}</th><th>${L("Poptávka","Demand")}<br><span class="note">${L("bez události","without event")}</span></th>
+    ${TECHS.slice(0,3).map(t=>`<th>${t.name}<br><span class="note">${L("předpověď","forecast")}</span></th>`).join("")}
+    ${A?TECHS.slice(0,3).map(t=>`<th>${t.name}<br><span class="note">${L("skutečnost","actual")}</span></th>`).join(""):""}</tr></thead><tbody>
+  ${c.rounds.map((R,r)=>`<tr><td>${RN(r)}${closed(r)?` <span class="status">${L("uzavřeno","closed")}</span>`:""}</td>
+    <td><input type="text" id="s-m-${r}" data-in="round" data-f="month" data-r="${r}" value="${esc(R.month)}" style="width:110px"></td>
+    <td><input type="text" id="s-pd-${r}" data-in="round" data-f="part" data-r="${r}" value="${esc(R.part)}" style="width:100px"></td>
+    <td><select id="s-ev-${r}" data-in="event" data-r="${r}">${Object.entries(EVENTS).map(([k,E])=>`<option value="${k}" ${(R.event||"none")===k?"selected":""}>${E.name}</option>`).join("")}</select></td>
+    <td><input type="number" step="0.1" id="s-d-${r}" data-in="round" data-f="demand" data-r="${r}" value="${R.demand}"></td>
+    ${[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-f-${r}-${k}" data-in="fc" data-r="${r}" data-k="${k}" value="${R.forecast[k]}"></td>`).join("")}
+    ${A?[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-a-${r}-${k}" data-in="act" data-r="${r}" data-k="${k}" value="${A[r]?.[k]??0}"></td>`).join(""):""}
+  </tr>`).join("")}</tbody></table>
+  <p class="note">${L("Měsíce a části dne piš česky (Leden, poledne…), v angličtině se přeloží samy.","Enter months and times of day in Czech (Leden, poledne…); they are translated automatically in English.")}</p>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="scaleDemand">${L(`Obnovit výchozí poptávku pro ${c.nTeams} týmů`,`Reset default demand for ${c.nTeams} teams`)}</button>
+  <span class="note">${L(`Vrátí ruční úpravy poptávky na hodnoty z verze 2024 (${BASE_DEMAND.join(", ")} pro 4 týmy), přepočtené na aktuální počet týmů.`,`Resets manual demand edits to the 2024 values (${BASE_DEMAND.join(", ")} for 4 teams), scaled to the current number of teams.`)}</span></div>
+  <p class="note">${L("Skutečné load factory vidí jen moderátor. Týmům se ukážou až po uzavření kola.","Only the moderator sees the actual load factors. Teams see them after the round closes.")}</p></div>
+  <h2>${L("Odkazy","Links")}</h2><div class="panel">
+  <p><b>${L("Odkaz pro moderátora","Moderator link")}</b> (${L("plný přístup, ten otevři na projektoru","full access, open it on the projector")}): <input type="text" readonly class="wide" style="max-width:520px" value="${esc(baseUrl()+"#moderator")}" onclick="this.select()"></p>
+  <p><b>${L("Odkaz pro hráče","Player link")}</b> (${L("po otevření si hráč vybere tým a vidí jen svoje rozhraní","the player picks a team and sees only their own view")}): <input type="text" readonly class="wide" style="max-width:520px" value="${esc(baseUrl()+"#hrac")}" onclick="this.select()"></p>
+  <p class="note">${L("Každý odkaz otevři v samostatném okně. Okno s hráčským odkazem zůstane hráčské i po obnovení stránky. Moderátorské okno je jen tvoje, studenti z jakéhokoli odkazu uvidí vždy jen hráčské rozhraní.","Open each link in its own window. A player window stays a player window even after reload. The moderator window is yours only; students always get the player view from any link.")}</p>
+  ${Store.mode==="db"&&Store.user&&!Store.user.isAnonymous?`<p class="note">${L("Přihlášen jako","Signed in as")} ${esc(Store.user.email||Store.user.uid)}. <button class="linkbtn" data-act="signOut">${L("Odhlásit","Sign out")}</button></p>`:""}</div>
+  <h2>${L("Okna týmů pro testování","Team windows for testing")}</h2><div class="panel"><p>${L("Každý odkaz otevři v novém okně prohlížeče (pravým tlačítkem „Otevřít v novém okně“). Okno se samo přepne do režimu hráče za daný tým. Toto okno zůstane moderátorské.","Open each link in a new browser window (right-click, “Open in new window”). That window switches to the player view of the given team. This window stays the moderator's.")}</p>
+  <div class="chips">${c.teams.slice(0,c.nTeams).map((_,i)=>`<a class="chip pick" href="${baseUrl()}#hrac-${i+1}" target="_blank" rel="noopener"><b>${L("Tým","Team")} ${i+1}</b><span>${esc(teamName(i))}</span></a>`).join("")}</div></div>
+  <h2>${L("Nová hra","New game")}</h2><div class="panel row"><button class="btn danger" data-act="reset">${S.resetArm?L("Opravdu smazat všechny nákupy, nasazení a výsledky","Really delete all purchases, deployments and results"):L("Začít hru znovu","Restart the game")}</button>
+  <span class="note">${L("Nastavení zůstane. Smažou se názvy firem, nákupy, nasazení a výsledky.","Settings stay. Company names, purchases, deployments and results are deleted.")}</span></div>`;
+}
+
+/* ---------- events ---------- */
+function bind(){
+  app.querySelectorAll("[data-in]").forEach(el=>{
+    el.addEventListener("input",()=>{S.drafts[el.id]=el.value; if(["port","tport"].includes(el.dataset.in))softRender()});
+    el.addEventListener("change",()=>onChange(el));
+  });
+}
+let softT=null;
+function softRender(){clearTimeout(softT);softT=setTimeout(render,300)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)act(b.dataset.act,b)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[data-in]"))e.target.blur()});
+
+async function onChange(el){
+  const d=el.dataset, c=S.cfg, v=el.value;
+  try{
+    if(d.in==="alloc"){
+      const r=+d.r,i=+d.i, cur=(alloc(r,i)||Z()).slice();
+      TECHS.forEach((_,k)=>{const id=`a-${r}-${i}-${k}`;if(S.drafts[id]!=null)cur[k]=Math.max(0,num(S.drafts[id]))});
+      TECHS.forEach((_,k)=>delete S.drafts[`a-${r}-${i}-${k}`]);
+      await writeTeam(i,{alloc:{[r]:cur}});
+    }else if(d.in==="port"){
+      const i=+d.i, cur=draftPort(i).slice();
+      TECHS.forEach((_,k)=>{const id=`p-${i}-${k}`;if(S.drafts[id]!=null)cur[k]=Math.max(0,Math.round(num(S.drafts[id])))});
+      TECHS.forEach((_,k)=>delete S.drafts[`p-${i}-${k}`]);
+      await writeTeam(i,{port:cur});
+    }else if(d.in==="tname"){
+      const i=+d.i, name=v.trim()||("Tým "+(i+1)); delete S.drafts[el.id];
+      if(c.phase==="nakup") await writeTeam(i,{name});
+      else{const t=c.teams.slice(); t[i]=name; await saveCfg({teams:t})}
+    }else if(d.in==="event"){
+      const rs=JSON.parse(JSON.stringify(c.rounds)); rs[+d.r].event=v; return saveCfg({rounds:rs});
+    }else if(d.in==="cfg"){
+      if(el.type==="checkbox") return saveCfg({[d.f]:el.checked});
+      if(d.f==="lang") return saveCfg({lang:v==="en"?"en":"cs"});
+      if(d.f==="title") return saveCfg({title:v.trim()||"Merit order"});
+      if(d.f==="nTeams"){const n=Math.max(2,Math.min(30,Math.round(num(v))));const t=c.teams.slice(0,n);while(t.length<n)t.push("Tým "+(t.length+1));
+        if(S.role!=="mod"&&S.role>=n)S.role="mod";
+        const rs=c.rounds.map(R=>Object.assign({},R,{demand:round1(num(R.demand)*n/c.nTeams)}));
+        await saveCfg({nTeams:n,teams:t,rounds:rs}); toast(L(`Hra je nastavená pro ${n} týmů, poptávka přepočítána.`,`The game is set for ${n} teams, demand rescaled.`)); return}
+      if(d.f==="editAfter") return saveCfg({editAfter:Math.max(1,Math.min(c.rounds.length-1,Math.round(num(v))))});
+      return saveCfg({[d.f]:num(v)});
+    }else if(d.in==="tech"){
+      const arr=c[d.f].slice(); arr[+d.k]=num(v); return saveCfg({[d.f]:arr});
+    }else if(d.in==="round"||d.in==="fc"){
+      const rs=JSON.parse(JSON.stringify(c.rounds)), R=rs[+d.r];
+      if(d.in==="fc") R.forecast[+d.k]=num(v); else R[d.f]=d.f==="demand"?num(v):v;
+      return saveCfg({rounds:rs});
+    }else if(d.in==="act"){
+      const lf=JSON.parse(JSON.stringify(S.actuals.lf)); lf[+d.r][+d.k]=num(v);
+      S.actuals={lf}; await Store.set("hidden/actuals",{lf});
+    }
+  }catch(err){toast(L("Uložení se nepovedlo: ","Saving failed: ")+(err.code||err.message)); render()}
+}
+
+async function act(a,el){
+  const c=S.cfg;
+  try{
+  if(a==="googleLogin"){
+    await Store.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    location.hash="#moderator"; location.reload(); return}
+  if(a==="signOut"){
+    await Store.auth.signOut(); location.hash="#moderator"; location.reload(); return}
+  if(a==="create"){
+    const n=Math.max(2,Math.min(30,Math.round(num(document.getElementById("newN").value))));
+    const lang=document.getElementById("newLang")?.value==="en"?"en":"cs";
+    await Store.set("hidden/actuals",defaultActuals());
+    await Store.set("game/config",Object.assign(defaultConfig(n),{lang})); location.hash="#portfolia";
+  }else if(a==="lang"){await saveCfg({lang:el.dataset.l==="en"?"en":"cs"})}
+  else if(a==="viewround"){S.view=+el.dataset.r; if(route()!=="kolo")location.hash="#kolo"; else render()}
+  else if(a==="start"){
+    const n=c.nTeams, units=[], names=[];
+    for(let i=0;i<n;i++){const u=draftPort(i).map(x=>Math.max(0,Math.round(num(x))));
+      if(portCheck(u,null)){toast(L("Portfolio firmy "+teamName(i)+" nesplňuje pravidla.","The portfolio of "+teamName(i)+" breaks the rules."));return}
+      units.push(u); names.push(teamName(i));}
+    await Store.set("hidden/portfolios",{units}); S.frozen={units};
+    for(let i=0;i<n;i++) await writeTeam(i,{port:units[i],basePort:units[i]});
+    await saveCfg({phase:"hra",teams:names,current:0,editWindow:false,stage:{}}); location.hash="#portfolia";
+  }else if(a==="openEdit"){
+    await saveCfg({editWindow:true}); location.hash="#portfolia";
+  }else if(a==="closeEdit"){
+    const n=c.nTeams, units=[]; let kept=0;
+    for(let i=0;i<n;i++){const old=S.frozen.units[i], nu=draftPort(i).map(x=>Math.max(0,Math.round(num(x))));
+      if(portCheck(nu,old)){units.push(old);kept++} else units.push(nu)}
+    await Store.set("hidden/portfolios",{units}); S.frozen={units};
+    for(let i=0;i<n;i++) await writeTeam(i,{port:units[i],basePort:units[i]});
+    await saveCfg({editWindow:false}); toast(kept?L(`Úpravy platí. ${kept} portfolií zůstalo beze změny.`,`Adjustments applied. ${kept} portfolios stayed unchanged.`):L("Úpravy platí.","Adjustments applied.")); location.hash="#kolo";
+  }else if(a==="close"){
+    S.autoFired=+el.dataset.r; await closeRound(+el.dataset.r);
+  }else if(a==="next"){S.view=null; await saveCfg({current:Math.min(c.current+1,c.rounds.length-1),roundEndsAt:null})}
+  else if(a==="reveal"){
+    const r=+el.dataset.r, st=stage(r), post=EVENTS[c.results[r]?.ev]?.when==="post";
+    const next=st===1&&post?2:3; if(next===3) S.lastAnimated=null; S.view=r;
+    await saveCfg({stage:Object.assign({},c.stage,{[r]:next})});
+  }
+  else if(a==="timerStart"){await saveCfg({roundEndsAt:Date.now()+(c.timerSec||120)*1000})}
+  else if(a==="timerAdd"){await saveCfg({roundEndsAt:Math.max(Date.now(),c.roundEndsAt||0)+30000})}
+  else if(a==="timerStop"){await saveCfg({roundEndsAt:null})}
+  else if(a==="toggleInputs"){S.showInputs=!S.showInputs; render()}
+  else if(a==="exitPlayer"){S.player=false;S.playerTeam=null;try{sessionStorage.removeItem("mo-player");sessionStorage.removeItem("mo-pteam")}catch(e){}; location.hash=""; render()}
+  else if(a==="reopen"){
+    const r=+el.dataset.r, results=Object.assign({},c.results), stg=Object.assign({},c.stage); Object.keys(results).forEach(k=>{if(+k>=r){delete results[k];delete stg[k]}});
+    S.view=r; await saveCfg({results,stage:stg,current:r,roundEndsAt:null});
+  }else if(a==="scaleDemand"){
+    const rs=c.rounds.map((R,r)=>Object.assign({},R,{demand:round1((BASE_DEMAND[r]??R.demand)*c.nTeams/4)}));
+    await saveCfg({rounds:rs}); toast(L("Poptávka přepočítána.","Demand reset."));
+  }else if(a==="reset"){
+    if(!S.resetArm){S.resetArm=true;render();setTimeout(()=>{S.resetArm=false;render()},5000);return}
+    S.resetArm=false;
+    const names=c.teams.map((_,i)=>"Tým "+(i+1));
+    for(const k of Object.keys(S.entries)) await Store.del("entries/"+k);
+    S.entries={}; await Store.del("hidden/portfolios"); S.frozen=null;
+    await saveCfg({results:{},stage:{},current:0,phase:"nakup",editWindow:false,roundEndsAt:null,teams:names}); toast(L("Hra začíná znovu nákupem.","The game restarts with buying."));
+  }else if(a==="pickTeam"){
+    const i=+el.dataset.i;
+    if(Store.isAdmin&&S.player){S.playerTeam=i;try{sessionStorage.setItem("mo-pteam",i)}catch(e){};render();return}
+    S.team=i; try{sessionStorage.setItem("mo-team",i)}catch(e){}
+    if(Store.canWrite&&Store.uid&&S.mine?.team!==i){S.mine={team:i,at:Date.now()}; await Store.set("entries/"+Store.uid,S.mine)}
+    render();
+  }else if(a==="unpickTeam"){
+    if(Store.isAdmin&&S.player){S.playerTeam=null;try{sessionStorage.removeItem("mo-pteam")}catch(e){};render();return}
+    S.team=null;try{sessionStorage.removeItem("mo-team")}catch(e){};render()}
+  else if(a==="saveName"){
+    const i=myTeam(), name=(S.drafts.cn??"").trim(); if(!name){toast(L("Napište název firmy.","Enter a company name."));return}
+    delete S.drafts.cn; await writeTeam(i,{name}); toast(L("Název uložen.","Name saved."));
+  }else if(a==="savePort"){
+    const i=myTeam(), cur=c.phase==="nakup"||c.editWindow?draftPort(i):basePort(i);
+    const units=TECHS.map((_,k)=>Math.max(0,Math.round(num(S.drafts["tp-"+k]??cur[k]))));
+    const err=c.phase==="nakup"?portCheck(units,null):portCheck(units,basePort(i));
+    if(err){toast(err);return}
+    TECHS.forEach((_,k)=>delete S.drafts["tp-"+k]);
+    await writeTeam(i,{port:units}); toast(L("Portfolio uloženo.","Portfolio saved."));
+  }else if(a==="saveAlloc"){
+    const i=myTeam(), r=c.current, p=basePort(i), prev=alloc(r,i)||Z();
+    const units=TECHS.map((_,k)=>Math.max(0,Math.min(num(p[k]),num(S.drafts["ta-"+k]??prev[k]))));
+    TECHS.forEach((_,k)=>delete S.drafts["ta-"+k]);
+    await writeTeam(i,{alloc:{[r]:units}}); toast(L("Nasazení odesláno.","Deployment submitted."));
+  }
+  }catch(err){toast(L("Akce se nepovedla: ","Action failed: ")+(err.code||err.message))}
+}
+async function closeRound(r){
+  const c=S.cfg, n=c.nTeams;
+  if(closed(r)||!S.frozen||!S.actuals) return;
+  const ports=S.frozen.units.slice(0,n);
+  const allocs=Array.from({length:n},(_,i)=>alloc(r,i)||Z());
+  const outage=(c.rounds[r].event==="nuclear")?drawOutage(ports,allocs,n):null;
+  const res=clearRound(c,r,S.actuals.lf[r],allocs,ports,outage);
+  if(isMod()) S.view=r;
+  const post=EVENTS[res.ev]?.when==="post"; S.lastAnimated=null;
+  await saveCfg({results:Object.assign({},c.results,{[r]:res}),stage:Object.assign({},c.stage,{[r]:post?2:3}),roundEndsAt:null});
+}
+let autoBusy=false;
+async function maybeAutoReveal(){
+  const c=S.cfg; if(!isMod()||!c||c.phase!=="hra"||!c.autoReveal||c.editWindow||autoBusy) return;
+  const r=c.current; if(closed(r)||!S.actuals||!S.frozen||S.autoFired===r) return;
+  let all=true; for(let i=0;i<c.nTeams;i++) if(!alloc(r,i)) all=false;
+  if(!(all||deadlinePassed())) return;
+  S.autoFired=r; autoBusy=true;
+  try{await closeRound(r); toast(all?L("Všechny firmy odeslaly, trh je uzavřený.","All companies submitted, the market is closed."):L("Čas vypršel, trh je uzavřený.","Time is up, the market is closed."))}
+  catch(e){toast(L("Trh se nepodařilo uzavřít: ","Could not close the market: ")+(e.code||e.message))} finally{autoBusy=false}
+}
+setInterval(()=>{
+  if(!S.cfg) return;
+  const left=S.cfg.roundEndsAt?S.cfg.roundEndsAt-Date.now():null;
+  document.querySelectorAll("[data-cd]").forEach(el=>{el.textContent=cdText(); el.classList.toggle("over",left!=null&&left<=0); el.classList.toggle("warnt",left!=null&&left>0&&left<=20000)});
+  const exp=deadlinePassed(); if(exp!==S.wasExpired){S.wasExpired=exp; render(); maybeAutoReveal()}
+},250);
+function drawQR(){
+  if(typeof QRCode==="undefined") return;
+  document.querySelectorAll("[data-qr]").forEach(el=>{if(el.childElementCount)return;
+    try{new QRCode(el,{text:el.dataset.qr,width:150,height:150,colorDark:"#000000",colorLight:"#ffffff"})}catch(e){}});
+}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),2800)}
+
+/* ---------- boot ---------- */
+(async function(){
+  try{const t=sessionStorage.getItem("mo-team");if(t!=null)S.team=+t;
+      const r=sessionStorage.getItem("mo-role");if(r!=null)S.role=r==="mod"?"mod":+r;
+      S.player=sessionStorage.getItem("mo-player")==="1"; const pt=sessionStorage.getItem("mo-pteam"); S.playerTeam=pt==null?null:+pt}catch(e){}
+  render();
+  await Store.init();
+  if(Store.authScreen){render();return}
+  applyHashRole();
+  const slow=setTimeout(()=>{if(!S.cfgLoaded){S.cfgLoaded=true;S.cfg=null;render();toast(L("Hru se zatím nepodařilo načíst.","The game could not be loaded yet."))}},10000);
+  Store.watchDoc("game/config",(d,snap)=>{
+    if(snap&&snap.metadata&&snap.metadata.fromCache&&!d)return;
+    clearTimeout(slow); S.cfgLoaded=true;
+    if(d&&!d.phase) d=Object.assign({},d,{phase:"nakup",editWindow:false,editAfter:4,editLimit:8,results:{},current:0});
+    if(d) d=Object.assign({timerSec:120,autoReveal:true,roundEndsAt:null},d);
+    if(d&&d.rounds.every(R=>R.event===undefined)) d=Object.assign({},d,{rounds:d.rounds.map((R,i)=>Object.assign({},R,{event:DEFAULT_EVENTS[i]||"none"}))});
+    S.cfg=d;
+    if(d&&typeof S.role==="number"&&S.role>=d.nTeams)S.role="mod";
+    render();
+  });
+  if(Store.isAdmin){
+    Store.watchDoc("hidden/actuals",d=>{S.actuals=d;render()});
+    Store.watchDoc("hidden/portfolios",d=>{S.frozen=d;render()});
+    Store.watchCol("entries",o=>{S.entries=o;render();maybeAutoReveal()});
+  }else if(Store.uid){
+    Store.watchDoc("entries/"+Store.uid,d=>{S.mine=d; if(d&&d.team!=null)S.team=d.team; render()});
+  }
+})();
+</script>
+</body>
+</html>

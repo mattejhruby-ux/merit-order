@@ -1,0 +1,6 @@
+# Firebase configuration stays out of the repository.
+# The deploy workflow creates it from the FIREBASE_CONFIG secret; for local use copy firebase-config.example.js.
+firebase-config.js
+_site/
+# Original Claude artifact, kept only on the local machine.
+archiv/

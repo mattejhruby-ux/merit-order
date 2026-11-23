@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Access rules for the Merit order game.
+// - admins/{email}: moderators by lower-case Google e-mail; added by hand in the Firebase console
+// - game/config:  game state; everyone signed in reads, only moderators write
+// - hidden/*:     actual weather and frozen portfolios; moderators only
+// - entries/{id}: one document per team device (id = its user ID); moderators see all
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.get('email', '').lower(); }
+    function isAdmin() {
+      return signedIn() && email() != ''
+        && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/admins/$(email()));
+    }
+
+    match /admins/{id} {
+      allow read: if signedIn() && email() != '' && email() == id;
+      allow write: if false;
+    }
+
+    match /game/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /hidden/{doc} {
+      allow read, write: if isAdmin();
+    }
+
+    match /entries/{id} {
+      allow read, write: if isAdmin();
+      allow read: if signedIn() && request.auth.uid == id;
+      allow create, update: if signedIn() && request.auth.uid == id
+                                  && request.resource.data.keys().hasOnly(['v'])
+                                  && request.resource.data.v is string
+                                  && request.resource.data.v.size() < 20000;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

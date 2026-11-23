@@ -4,6 +4,8 @@ Hra o trhu s elektřinou pro 4 až 12 týmů. Moderátor ji promítá na plátno
 Je to jedna statická stránka (`index.html`). Data se sdílejí přes Firebase (Firestore a Authentication),
 stránka se zveřejňuje přes GitHub Pages.
 
+Jak hra funguje, jak ji moderovat a upravovat: **[NAVOD.md](NAVOD.md)**.
+
 - odkaz pro moderátora: `https://<účet>.github.io/merit-order/#moderator` (přihlášení Googlem)
 - odkaz pro hráče: `https://<účet>.github.io/merit-order/#hrac` (bez přihlášení, QR kód je ve hře)
 

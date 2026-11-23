@@ -1,0 +1,148 @@
+# Merit order: jak hra funguje a jak s ní pracovat
+
+Návod pro každého, kdo bude hru moderovat nebo upravovat. Technický postup prvního nastavení je
+v [README.md](README.md). Tady je princip, běžná práce a co dělat, když něco nejde.
+
+## Co to je
+
+Simulační hra o trhu s elektřinou (merit order) pro 4 až 12 týmů. Moderátor ji promítá na plátno,
+týmy hrají na telefonech. Každý tým na začátku nakoupí portfolio elektráren a v osmi kolech pak
+rozhoduje, kolik jich nasadí. Cenu v každém kole určí poslední potřebný zdroj. Vyhrává tým s nejvyšším
+celkovým ziskem.
+
+- **Moderátor:** https://mattejhruby-ux.github.io/merit-order/#moderator
+- **Hráči:** https://mattejhruby-ux.github.io/merit-order/#hrac (ve hře je i QR kód)
+
+## Jak to vzniklo
+
+Hra vznikla jako artefakt v Claudovi (claude.ai). Fungovala, ale hrát se dala jen přes Claude
+a upravovat ji mohl jen její autor. Proto jsme ji převedli na běžnou webovou aplikaci:
+
+1. Kód hry jsme z artefaktu přenesli do jednoho souboru `index.html`. Herní logika zůstala beze změny.
+2. Místo úložiště Clauda teď hra ukládá data do **Firebase** (Google). Přihlašování zajišťuje také Firebase.
+3. Kód je v repozitáři na **GitHubu** a odtud se sám zveřejňuje na **GitHub Pages**.
+
+Všechno běží na bezplatných tarifech.
+
+## Jak aplikace běží
+
+```
+  GitHub (repozitář)                GitHub Pages                    prohlížeče
+  ─────────────────                 ────────────                    ──────────
+  index.html          ── push ──▶   automatizace sestaví    ──▶    moderátor (plátno)
+  firestore.rules                   stránku a zveřejní ji           týmy (telefony)
+  .github/workflows/                                                      │
+                                                                          │ čtou a zapisují
+                                                                          ▼ stav hry v reálném čase
+                                                                   Firebase
+                                                                   ────────
+                                                                   Authentication (kdo je kdo)
+                                                                   Firestore (data hry)
+```
+
+**Stránka** je jen soubor HTML s JavaScriptem. Žádný vlastní server nemá. GitHub Pages ji pouze posílá
+do prohlížeče.
+
+**Data** jsou ve Firestore, databázi od Googlu. Když moderátor spustí odpočet nebo tým odešle nasazení,
+změna se zapíše do databáze a Firestore ji během zlomku sekundy rozešle všem otevřeným prohlížečům.
+Proto se plátno i telefony aktualizují samy, bez obnovování stránky.
+
+**Výpočet trhu** dělá prohlížeč moderátora: po uzávěrce kola sečte nabídky týmů, seřadí zdroje podle
+ceny, určí cenu a zisky a výsledek uloží do databáze. Týmy výsledek odtud jen čtou.
+
+## Kdo je kdo
+
+| Role | Jak se přihlásí | Co smí |
+|---|---|---|
+| **Hráč** | nijak; Firebase mu na pozadí přidělí anonymní identitu | vidí stav hry a své vlastní zadání, zapisuje jen svoje zadání |
+| **Moderátor** | Googlem na odkazu `#moderator` | řídí hru, vidí zadání všech týmů, skutečné počasí a plán událostí |
+
+Hráčům identita vydrží, dokud používají stejný prohlížeč na stejném telefonu, i po obnovení stránky.
+
+Moderátor se pozná podle e-mailu svého Google účtu (nemusí to být Gmail). Seznam moderátorů je ve Firestore
+v kolekci `admins`: každý moderátor tam má jeden dokument a jeho ID je e-mail malými písmeny. Kdo v seznamu
+není, uvidí po přihlášení hlášku „Tento účet není moderátor“ a e-mail, který je potřeba zapsat.
+
+**Pravidla přístupu** (soubor `firestore.rules`, ve Firebase na záložce Firestore → Rules) hlídá Firebase
+na svém serveru. Ani upravená stránka je neobejde. Proto hráč nemůže číst cizí zadání ani měnit
+stav hry.
+
+## Kde co je
+
+| Místo | Co tam je | Kdo má přístup |
+|---|---|---|
+| GitHub `mattejhruby-ux/merit-order` | kód hry, pravidla, automatizace, tento návod | veřejně čitelný; měnit smějí jen přizvaní spolupracovníci |
+| GitHub → Settings → Secrets | `FIREBASE_CONFIG`, tedy připojení stránky k Firebase | vlastník repozitáře; obsah už nejde zobrazit, jen přepsat |
+| Firebase projekt `merit-order-game` | databáze, přihlašování, seznam moderátorů | vlastník projektu a lidé, které přizve |
+
+Připojení k Firebase (`firebase-config.js`) v repozitáři záměrně není. Automatizace ho při každém
+zveřejnění vytvoří z tajné proměnné `FIREBASE_CONFIG`. Hodnoty v něm nejsou hesla, slouží jen
+k identifikaci projektu. Do repozitáře ale klíče zásadně nedáváme.
+
+### Data v databázi
+
+Každý dokument má jediné pole `v` s textem ve formátu JSON. Firestore neumí vnořené seznamy,
+které hra používá, proto se stav ukládá jako text.
+
+- `game/config`: stav hry (fáze, kolo, nastavení, výsledky)
+- `hidden/actuals`, `hidden/portfolios`: skutečné počasí a zmrazená portfolia, jen pro moderátora
+- `entries/<identita>`: zadání jednoho zařízení týmu (název firmy, nákup, nasazení)
+- `admins/<e-mail>`: seznam moderátorů; tady na obsahu nezáleží, stačí, že dokument existuje
+
+## Průběh hry z pohledu moderátora
+
+1. Otevřít odkaz `#moderator`, přihlásit se Googlem, při první hře zvolit počet týmů a **Založit hru**.
+2. **Nákup:** promítnout QR kód. Týmy si vyberou číslo týmu, pojmenují firmu a nakoupí elektrárny.
+   Moderátor vidí, kdo už nakoupil. Pak **Uzavřít nákup a ukázat trh**.
+3. **Kola I až VIII:** spustit odpočet (2 minuty). Týmy odešlou nasazení. Trh se uzavře sám, když odešlou
+   všichni nebo vyprší čas. Pak odhalit výsledek a pokračovat dalším kolem.
+4. Po kole IV je možné otevřít **úpravy portfolií** (drobné změny do limitu).
+5. **Události** v kolech II, V a VII (jaderná odstávka, vlna veder, drahé povolenky). Některé se oznámí předem,
+   jiné se ukážou až po uzávěrce.
+6. **Výsledky** ukazují průběžné a konečné pořadí.
+
+Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
+**Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení
+nepromítat: je na ní skutečné počasí.
+
+## Jak hru upravit
+
+1. Upravit soubor `index.html`: ručně, v libovolném editoru, s jakýmkoli AI nástrojem, nebo přímo
+   na webu GitHubu (otevřít soubor → ikona tužky → **Commit changes**).
+2. Změnu uložit do větve `main` (commit a push, nebo uložení na webu GitHubu).
+3. Automatizace (záložka **Actions** v repozitáři) stránku za minutu zveřejní. Zelená fajfka znamená
+   hotovo, červený křížek znamená, že je potřeba se podívat do výpisu.
+
+Výchozí parametry nové hry jsou na začátku skriptu ve funkcích `defaultConfig` (ceny, rozpočet, kola,
+předpovědi) a `defaultActuals` (skutečné počasí). Během hry je moderátor mění na záložce Nastavení.
+
+**Zkouška na vlastním počítači:** stačí otevřít `index.html` v prohlížeči. Bez souboru
+`firebase-config.js` hra běží v lokálním režimu jen v tomto jednom prohlížeči a do databáze
+nesahá. S Firebase viz README. Pozor, lokální zkouška s Firebase pracuje s ostrou databází.
+
+**Změna pravidel přístupu:** upravit `firestore.rules` v repozitáři a stejný text vložit ve Firebase
+na Firestore → Rules → **Publish**. Firebase si pravidla z GitHubu sám nebere.
+
+## Běžné úkony
+
+- **Přidat moderátora:** Firebase → Firestore → Data → kolekce `admins` → **Add document**, ID = e-mail
+  malými písmeny, jedno libovolné pole (např. `jmeno`). Uložit.
+- **Přizvat spolupracovníka ke kódu:** GitHub → repozitář → Settings → Collaborators → **Add people**.
+- **Přizvat do Firebase** (správa databáze, pravidel): Firebase → Settings → Users and permissions.
+
+## Když něco nejde
+
+| Příznak | Příčina a řešení |
+|---|---|
+| Moderátor po přihlášení vidí „Tento účet není moderátor“ | e-mail není v `admins` nebo je zapsaný s velkými písmeny či překlepem; hra ukáže, co zapsat |
+| Přihlášení Googlem skončí chybou | doména stránky musí být ve Firebase v Authentication → Settings → Authorized domains |
+| Hráči vidí „Hru se nepodařilo spustit“ | ve Firebase je vypnuté přihlašování Anonymous, nebo je problém s připojením |
+| Po změně se stránka nezměnila | záložka Actions na GitHubu: doběhla automatizace? Pak obnovit stránku (Ctrl+F5) |
+| Automatizace hlásí chybějící `FIREBASE_CONFIG` | v Settings → Secrets and variables → Actions chybí tajná proměnná |
+
+## Limity a náklady
+
+Firebase běží na bezplatném tarifu Spark: zhruba 50 000 čtení a 20 000 zápisů do databáze denně.
+Jedna hra se třídou spotřebuje zlomek. GitHub Pages je pro veřejné repozitáře zdarma. Placený tarif
+by byl potřeba jen pro automatické zálohy databáze, které hra nepotřebuje: data jsou jen stav
+rozehrané partie a kód je zálohovaný na GitHubu.

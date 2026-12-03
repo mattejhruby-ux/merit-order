@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merit order – tester scénářů</title>
+<style>
+:root{
+  --bg:#E9EDF1; --surface:#FFFFFF; --surface-2:#F4F6F8; --ink:#14212E; --ink-2:#4A5866; --line:#CBD3DB;
+  --accent:#1F4E79; --ok:#2E7D4F; --warn:#B4441F; --price:#C2185B;
+  --solar:#E3A008; --onshore:#3F9B78; --offshore:#2E6DA4; --nuclear:#7A5BA6; --coal:#6E5D50; --gas:#D0563A;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0F1720; --surface:#17222D; --surface-2:#1E2B38; --ink:#E6ECF2; --ink-2:#9AA9B8; --line:#2E3E4E;
+    --accent:#7FB2E5; --ok:#5BC08A; --warn:#F08A63; --price:#F06292;
+    --solar:#F2B829; --onshore:#55B892; --offshore:#5A97D1; --nuclear:#A68AD0; --coal:#9C8A7C; --gas:#E8775D;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+header div{max-width:1200px;margin:0 auto;padding:12px 16px}
+header b{font-size:1.2rem}
+main{max-width:1200px;margin:0 auto;padding:12px 16px 60px}
+h2{font-size:1.15rem;margin:26px 0 8px}
+h3{font-size:1rem;margin:16px 0 6px}
+p{margin:0 0 8px;max-width:80ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--ink-2);font-weight:600;font-size:.8rem;vertical-align:bottom}
+input[type=number],input[type=text],select,textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 5px}
+input[type=number]{width:62px;text-align:right}
+input.bad{border-color:var(--warn)}
+textarea{width:100%;min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0}
+.btn{font:inherit;font-weight:600;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);padding:6px 12px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.note{font-size:.82rem;color:var(--ink-2)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.bar{height:12px;border-radius:2px;background:var(--accent);min-width:1px}
+.bar.neg{background:var(--warn)}
+.ok{color:var(--ok);font-weight:650}
+.warn{color:var(--warn);font-weight:650}
+.facts{display:flex;flex-wrap:wrap;gap:22px;margin:8px 0}
+.facts b{display:block;font-size:1.5rem;line-height:1.1}
+.facts span{font-size:.8rem;color:var(--ink-2)}
+details>summary{cursor:pointer;font-weight:650}
+.short{color:var(--warn);font-weight:650}
+</style>
+</head>
+<body>
+<header><div><b>Merit order – tester scénářů</b>
+  <div class="note" style="padding:0">Počítá stejným výpočtem trhu jako hra (engine.js). Nic neukládá, do hry nezasahuje.</div></div></header>
+<main>
+
+<h2>1. Parametry hry</h2>
+<div class="panel">
+  <div class="row">
+    <label>Počet týmů <input type="number" id="nTeams" min="2" max="30"></label>
+    <label>Rozpočet <input type="number" id="budget" step="1"></label>
+    <label>Cena při nedostatku <input type="number" id="shortagePrice" step="0.1"></label>
+    <button class="btn ghost" id="resetDefaults">Výchozí hodnoty hry</button>
+  </div>
+  <p class="note">Změna počtu týmů přepočítá poptávku ve stejném poměru jako ve hře.</p>
+  <h3>Technologie</h3>
+  <div class="scroll"><table id="techTable"></table></div>
+  <h3>Kola</h3>
+  <div class="scroll"><table id="roundTable"></table></div>
+  <div class="row">
+    <span class="note">Nejistota počasí pro náhodný režim (směrodatná odchylka skutečnosti od předpovědi):</span>
+    <label>FVE <input type="number" id="sig0" step="0.01"></label>
+    <label>Onshore <input type="number" id="sig1" step="0.01"></label>
+    <label>Offshore <input type="number" id="sig2" step="0.01"></label>
+  </div>
+  <details style="margin-top:10px"><summary>Export a import parametrů</summary>
+    <p class="note" style="margin-top:8px">Export uloží parametry jako text (JSON). Můžete ho poslat kolegovi nebo si ho uložit a později vložit zpět.</p>
+    <div class="row"><button class="btn ghost" id="exportBtn">Exportovat do pole</button><button class="btn ghost" id="importBtn">Importovat z pole</button></div>
+    <textarea id="jsonBox" spellcheck="false"></textarea>
+  </details>
+</div>
+
+<h2>2. Jedna hra</h2>
+<div class="panel">
+  <div class="row">
+    <span>Portfolia:</span>
+    <button class="btn ghost" data-preset="colleague">Kolegova testovací hra</button>
+    <button class="btn ghost" data-preset="random">Náhodná</button>
+    <button class="btn ghost" data-preset="oze">Všichni OZE</button>
+    <button class="btn ghost" data-preset="fossil">Všichni fosilní</button>
+    <button class="btn ghost" data-preset="mix">Všichni mix</button>
+  </div>
+  <div class="scroll"><table id="portTable"></table></div>
+  <div class="row">
+    <label>Počasí <select id="weather1">
+      <option value="actual">skutečnost z tabulky</option><option value="forecast">přesně podle předpovědi</option><option value="random">náhodně kolem předpovědi</option></select></label>
+    <label><input type="checkbox" id="events1" checked> události zapnuté</label>
+    <label>Náhodné semínko <input type="number" id="seed1" style="width:90px"></label>
+    <button class="btn" id="run1">Spočítat hru</button>
+  </div>
+  <p class="note"><b>Plná nominace:</b> tým nasadí všechno. <b>Rozumná:</b> tým z předpovědi odhadne cenu a nasadí jen zdroje,
+    které se při ní prodají (nabídková cena zdroje ≤ odhad ceny); tím se vyhne placení provozu za neprodanou výrobu.</p>
+  <div id="out1"></div>
+</div>
+
+<h2>3. Hromadný test</h2>
+<div class="panel">
+  <p>Odehraje mnoho her s náhodnými portfolii a vyhodnotí, jestli je hra vyvážená. Se stejným semínkem dostanete stejná portfolia,
+    takže jde porovnat dvě sady parametrů.</p>
+  <div class="row">
+    <label>Počet her <input type="number" id="nGames" value="1000" min="10" step="100" style="width:80px"></label>
+    <label>Nominace <select id="strat2"><option value="full">všichni plná</option><option value="rational">všichni rozumná</option><option value="mixed">napůl</option></select></label>
+    <label>Počasí <select id="weather2"><option value="actual">skutečnost z tabulky</option><option value="random" selected>náhodně kolem předpovědi</option></select></label>
+    <label><input type="checkbox" id="events2" checked> události zapnuté</label>
+    <label>Semínko <input type="number" id="seed2" value="2026" style="width:90px"></label>
+    <button class="btn" id="run2">Spustit test</button>
+  </div>
+  <div id="out2"></div>
+</div>
+
+</main>
+<script src="engine.js"></script>
+<script>
+"use strict";
+const TECH=[
+  {cs:"FVE",color:"--solar"},{cs:"Vítr onshore",color:"--onshore"},{cs:"Vítr offshore",color:"--offshore"},
+  {cs:"Jádro",color:"--nuclear"},{cs:"Uhlí",color:"--coal"},{cs:"Plyn",color:"--gas"}];
+const EVENT_NAMES={none:"bez události",nuclear:"výpadek jádra (náhodný, po uzávěrce)",heat:"vlna veder (+20 % poptávky, po uzávěrce)",co2:"drahé povolenky (ohlášeno)"};
+const ROMAN=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+const COLLEAGUE=[[10,5,5,0,1,0],[0,0,0,2,2,4],[1,12,5,0,0,0],[40,0,0,0,0,0],[0,0,0,5,1,0],[20,8,0,0,0,1]];
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>(x==null||isNaN(x))?"–":Number(x).toLocaleString("cs-CZ",{maximumFractionDigits:d,minimumFractionDigits:0});
+const pct=x=>fmt(x*100,0)+" %";
+const sw=t=>`<i class="sw" style="background:var(${TECH[t].color})"></i>`;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- state ---------- */
+let S={cfg:defaultConfig(6), actuals:defaultActuals(), sigma:[.08,.12,.10], ports:clone(COLLEAGUE), strats:Array(6).fill("full")};
+
+/* ---------- seeded random ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* ---------- parameters UI ---------- */
+function renderParams(){
+  const c=S.cfg;
+  $("nTeams").value=c.nTeams; $("budget").value=c.budget; $("shortagePrice").value=c.shortagePrice;
+  S.sigma.forEach((s,k)=>$("sig"+k).value=s);
+  $("techTable").innerHTML=`<thead><tr><th>Zdroj</th><th>Investice za jednotku</th><th>Provozní náklad</th><th>Nabídková cena</th></tr></thead><tbody>${
+    TECH.map((t,k)=>`<tr><td>${sw(k)}${t.cs}</td>${["invest","op","price"].map(f=>`<td><input type="number" step="0.1" data-tech="${f}" data-k="${k}" value="${c[f][k]}"></td>`).join("")}</tr>`).join("")}</tbody>`;
+  $("roundTable").innerHTML=`<thead><tr><th>Kolo</th><th>Měsíc</th><th>Část dne</th><th>Událost</th><th>Poptávka</th>
+    ${TECH.slice(0,3).map((t,k)=>`<th>${sw(k)}${t.cs}<br>předpověď</th>`).join("")}${TECH.slice(0,3).map((t,k)=>`<th>${sw(k)}${t.cs}<br>skutečnost</th>`).join("")}</tr></thead><tbody>${
+    c.rounds.map((R,r)=>`<tr><td>${ROMAN[r]}</td><td>${R.month}</td><td>${R.part}</td>
+      <td><select data-round="event" data-r="${r}">${Object.keys(EVENT_NAMES).map(e=>`<option value="${e}" ${R.event===e?"selected":""}>${EVENT_NAMES[e]}</option>`).join("")}</select></td>
+      <td><input type="number" step="0.1" data-round="demand" data-r="${r}" value="${R.demand}"></td>
+      ${[0,1,2].map(k=>`<td><input type="number" step="0.01" data-round="fc" data-r="${r}" data-k="${k}" value="${R.forecast[k]}"></td>`).join("")}
+      ${[0,1,2].map(k=>`<td><input type="number" step="0.01" data-round="act" data-r="${r}" data-k="${k}" value="${S.actuals.lf[r][k]}"></td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+document.addEventListener("change",e=>{
+  const el=e.target, d=el.dataset, c=S.cfg, v=num(el.value);
+  if(el.id==="nTeams"){
+    const n=Math.max(2,Math.min(30,Math.round(v))), old=c.nTeams;
+    c.rounds.forEach(R=>R.demand=round1(num(R.demand)*n/old)); c.nTeams=n;
+    while(S.ports.length<n){S.ports.push(Array(6).fill(0));S.strats.push("full")}
+    S.ports.length=n; S.strats.length=n; renderParams(); renderPorts(); return;
+  }
+  if(el.id==="budget"){c.budget=v; renderPorts(); return}
+  if(el.id==="shortagePrice"){c.shortagePrice=v; return}
+  if(/^sig\d$/.test(el.id)){S.sigma[+el.id.slice(3)]=v; return}
+  if(d.tech){c[d.tech][+d.k]=v; renderPorts(); return}
+  if(d.round){const R=c.rounds[+d.r];
+    if(d.round==="event")R.event=el.value; else if(d.round==="demand")R.demand=v;
+    else if(d.round==="fc")R.forecast[+d.k]=v; else if(d.round==="act")S.actuals.lf[+d.r][+d.k]=v; return}
+  if(d.port!=null){S.ports[+d.i][+d.k]=Math.max(0,Math.round(v)); renderPorts(); return}
+  if(d.strat!=null){S.strats[+d.i]=el.value; return}
+});
+$("resetDefaults").onclick=()=>{const n=S.cfg.nTeams; S.cfg=defaultConfig(n); S.actuals=defaultActuals(); S.sigma=[.08,.12,.10]; renderParams(); renderPorts()};
+$("exportBtn").onclick=()=>{
+  const c=S.cfg;
+  $("jsonBox").value=JSON.stringify({nTeams:c.nTeams,budget:c.budget,shortagePrice:c.shortagePrice,invest:c.invest,op:c.op,price:c.price,
+    rounds:c.rounds.map(R=>({month:R.month,part:R.part,demand:R.demand,forecast:R.forecast,event:R.event})),actuals:S.actuals.lf,sigma:S.sigma},null,1);
+};
+$("importBtn").onclick=()=>{
+  try{
+    const j=JSON.parse($("jsonBox").value), c=defaultConfig(j.nTeams||S.cfg.nTeams);
+    ["budget","shortagePrice","invest","op","price"].forEach(f=>{if(j[f]!=null)c[f]=j[f]});
+    if(!Array.isArray(j.rounds)||!Array.isArray(j.actuals)||j.rounds.length!==j.actuals.length) throw new Error("chybí kola nebo skutečné počasí");
+    c.rounds=j.rounds.map(R=>({month:R.month,part:R.part,demand:num(R.demand),forecast:R.forecast.map(num),event:R.event||"none"}));
+    S.cfg=c; S.actuals={lf:j.actuals.map(a=>a.map(num))}; if(j.sigma)S.sigma=j.sigma.map(num);
+    while(S.ports.length<c.nTeams){S.ports.push(Array(6).fill(0));S.strats.push("full")}
+    S.ports.length=c.nTeams; S.strats.length=c.nTeams;
+    renderParams(); renderPorts();
+  }catch(err){alert("Import se nepovedl: "+err.message)}
+};
+
+/* ---------- portfolios ---------- */
+const cost=p=>p.reduce((s,u,t)=>s+num(u)*num(S.cfg.invest[t]),0);
+function renderPorts(){
+  const c=S.cfg;
+  $("portTable").innerHTML=`<thead><tr><th>Tým</th>${TECH.map((t,k)=>`<th>${sw(k)}${t.cs}</th>`).join("")}<th>Hodnota</th><th>Nominace</th></tr></thead><tbody>${
+    S.ports.map((p,i)=>{const v=cost(p);return `<tr><td>Tým ${i+1}</td>${p.map((u,k)=>`<td><input type="number" min="0" step="1" data-port data-i="${i}" data-k="${k}" value="${u}"></td>`).join("")}
+      <td class="${v>c.budget+1e-9?"warn":""}">${fmt(v)} / ${fmt(c.budget)}</td>
+      <td><select data-strat data-i="${i}"><option value="full" ${S.strats[i]==="full"?"selected":""}>plná</option><option value="rational" ${S.strats[i]==="rational"?"selected":""}>rozumná</option></select></td></tr>`}).join("")}</tbody>`;
+}
+function randomPortfolio(cfg,rng){
+  const inv=cfg.invest.map(Number), u=Array(6).fill(0); let left=num(cfg.budget);
+  const w=inv.map(()=>rng()<0.35?0:-Math.log(1-rng()));
+  if(w.every(x=>x===0)) w[Math.floor(rng()*6)]=1;
+  const pick=(ok,wt)=>{let s=ok.reduce((a,t)=>a+wt[t],0), x=rng()*s; for(const t of ok){x-=wt[t]; if(x<=0)return t} return ok[ok.length-1]};
+  for(;;){const ok=[0,1,2,3,4,5].filter(t=>w[t]>0&&inv[t]>0&&inv[t]<=left+1e-9); if(!ok.length)break; const t=pick(ok,w); u[t]++; left-=inv[t]}
+  for(;;){const ok=[0,1,2,3,4,5].filter(t=>inv[t]>0&&inv[t]<=left+1e-9); if(!ok.length)break; const t=ok[Math.floor(rng()*ok.length)]; u[t]++; left-=inv[t]}
+  return u;
+}
+function presetPortfolio(kind,i,cfg){
+  const inv=cfg.invest.map(Number), b=num(cfg.budget), mixes={
+    oze:[[.5,.3,.2,0,0,0],[.2,.5,.3,0,0,0],[.3,.3,.4,0,0,0]],
+    fossil:[[0,0,0,.4,.3,.3],[0,0,0,0,.5,.5],[0,0,0,.6,0,.4]],
+    mix:[[.2,.15,.15,.2,.1,.2],[.15,.2,.1,.35,0,.2],[.25,.1,.1,0,.25,.3]]}[kind];
+  const share=mixes[i%mixes.length], u=share.map((s,t)=>inv[t]>0?Math.floor(s*b/inv[t]):0);
+  let left=b-u.reduce((s,x,t)=>s+x*inv[t],0);
+  const order=[0,1,2,3,4,5].filter(t=>share[t]>0).sort((a,b2)=>inv[a]-inv[b2]);
+  for(const t of order) while(inv[t]<=left+1e-9){u[t]++;left-=inv[t]}
+  return u;
+}
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.preset, n=S.cfg.nTeams, rng=mulberry32(Date.now()%1e9);
+  if(k==="colleague"){
+    if(n!==6){$("nTeams").value=6;$("nTeams").dispatchEvent(new Event("change",{bubbles:true}))}
+    S.ports=clone(COLLEAGUE); S.strats=Array(6).fill("full");
+  }else S.ports=Array.from({length:n},(_,i)=>k==="random"?randomPortfolio(S.cfg,rng):presetPortfolio(k,i,S.cfg));
+  renderPorts();
+});
+
+/* ---------- simulation ---------- */
+function weatherFor(R,actual,mode,sigma,rng){
+  if(mode==="actual") return actual.slice();
+  if(mode==="forecast") return R.forecast.map(num);
+  return R.forecast.map((f,k)=>{f=num(f); if(k===0&&f===0) return 0; return Math.round(Math.min(1,Math.max(0,f+gauss(rng)*sigma[k]))*100)/100});
+}
+function forecastPrice(c,r,ports){
+  const R=c.rounds[r], ev=R.event||"none";
+  const cf=EVENT_TIMING[ev]==="post"?Object.assign({},c,{rounds:c.rounds.map((x,k)=>k===r?Object.assign({},x,{event:"none"}):x)}):c;
+  return clearRound(cf,r,R.forecast.map(num),ports,ports,null).price;
+}
+function simulate(cfg,actuals,ports,strats,opts,rng){
+  const n=cfg.nTeams, c=opts.events?cfg:Object.assign({},cfg,{rounds:cfg.rounds.map(R=>Object.assign({},R,{event:"none"}))});
+  const tot=Array(n).fill(0), cum=[], rounds=[], techProfit=Array(6).fill(0), techRev=Array(6).fill(0);
+  for(let r=0;r<c.rounds.length;r++){
+    const R=c.rounds[r], lf=weatherFor(R,actuals.lf[r]||[0,0,0],opts.weather,opts.sigma,rng);
+    let fp=null; const ante=roundParams(c,r,true);
+    const allocs=ports.map((p,i)=>{
+      if(strats[i]!=="rational") return p.slice();
+      if(fp==null) fp=forecastPrice(c,r,ports);
+      return p.map((u,t)=>ante.price[t]<=fp+1e-9?u:0);
+    });
+    const outage=R.event==="nuclear"?drawOutage(ports,allocs,n,rng):null;
+    const res=clearRound(c,r,lf,allocs,ports,outage), P=roundParams(c,r);
+    for(let t=0;t<6;t++){
+      let units=0; for(let i=0;i<n;i++){let u=Math.max(0,Math.min(num(allocs[i][t]),num(ports[i][t]))); if(t===3&&outage)u=Math.max(0,u-(outage.dep[i]||0)); units+=u}
+      const rev=res.dispatch[t]*res.price; techRev[t]+=rev; techProfit[t]+=rev-units*P.op[t];
+    }
+    res.team.forEach((x,i)=>tot[i]+=x.profit); cum.push(tot.slice());
+    rounds.push({res,lf,allocs,fp});
+  }
+  const techInv=[0,1,2,3,4,5].map(t=>ports.reduce((s,p)=>s+num(p[t])*num(cfg.invest[t]),0));
+  return {rounds,tot,cum,techProfit,techRev,techInv};
+}
+const argmax=a=>a.reduce((b,x,i)=>x>a[b]?i:b,0);
+const dominant=(p,cfg)=>argmax(p.map((u,t)=>num(u)*num(cfg.invest[t])));
+const who=res=>res.shortage?`<span class="short">nedostatek</span>`:Array.isArray(res.marginal)?res.marginal.map(t=>TECH[t].cs).join(" + "):TECH[res.marginal]?.cs||"–";
+
+/* ---------- single game ---------- */
+$("run1").onclick=()=>{
+  const c=S.cfg; if(!$("seed1").value) $("seed1").value=Math.floor(Math.random()*1e6);
+  const bad=S.ports.map((p,i)=>cost(p)>c.budget+1e-9?i+1:0).filter(Boolean);
+  const sim=simulate(c,S.actuals,S.ports,S.strats,{weather:$("weather1").value,events:$("events1").checked,sigma:S.sigma},mulberry32(num($("seed1").value)));
+  const n=c.nTeams, nShort=sim.rounds.filter(x=>x.res.shortage).length;
+  const rank=sim.tot.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
+  const mx=Math.max(1,...sim.tot.map(Math.abs));
+  const perBudget=sim.techProfit.map((p,t)=>sim.techInv[t]>0?p/sim.techInv[t]:null), mpb=Math.max(.01,...perBudget.filter(x=>x!=null).map(Math.abs));
+  $("out1").innerHTML=`${bad.length?`<p class="warn">Portfolia týmů ${bad.join(", ")} překračují rozpočet.</p>`:""}
+  <div class="facts"><div><b class="${nShort>1?"warn":""}">${nShort} z ${sim.rounds.length}</b><span>kol s nedostatkem výroby</span></div>
+    <div><b>${fmt(sim.rounds.reduce((s,x)=>s+x.res.price,0)/sim.rounds.length)}</b><span>průměrná cena</span></div>
+    <div><b>Tým ${rank[0].i+1}</b><span>vítěz</span></div></div>
+  <h3>Kola</h3><div class="scroll"><table><thead><tr><th>Kolo</th><th>Událost</th><th>Poptávka</th><th>Nabídnutá výroba</th><th>FVE / onshore / offshore</th><th>Odhad ceny</th><th>Cena</th><th>Cenu určil</th></tr></thead><tbody>${
+    sim.rounds.map((x,r)=>`<tr><td>${ROMAN[r]} ${c.rounds[r].month}, ${c.rounds[r].part}</td><td>${x.res.ev!=="none"?EVENT_NAMES[x.res.ev]:""}</td><td>${fmt(x.res.demand,1)}</td><td>${fmt(x.res.total,1)}</td>
+      <td>${x.lf.map(v=>pct(v)).join(" / ")}</td><td>${x.fp==null?"":fmt(x.fp)}</td><td><b>${fmt(x.res.price)}</b></td><td>${who(x.res)}</td></tr>`).join("")}</tbody></table></div>
+  <h3>Týmy</h3><div class="scroll"><table><thead><tr><th>Pořadí</th>${sim.rounds.map((_,r)=>`<th>${ROMAN[r]}</th>`).join("")}<th>Celkem</th><th style="width:30%"></th></tr></thead><tbody>${
+    rank.map((x,k)=>`<tr><td>${k+1}. Tým ${x.i+1} <span class="note">(${S.strats[x.i]==="rational"?"rozumná":"plná"})</span></td>${sim.rounds.map(rr=>{const p=rr.res.team[x.i].profit;return `<td class="${p<0?"warn":""}">${fmt(p,1)}</td>`}).join("")}
+      <td><b>${fmt(x.v,1)}</b></td><td><div class="bar ${x.v<0?"neg":""}" style="width:${Math.abs(x.v)/mx*100}%"></div></td></tr>`).join("")}</tbody></table></div>
+  <h3>Zisk technologií na jednotku rozpočtu</h3>
+  <p class="note">Kolik za celou hru vydělala každá technologie na trhu (tržby minus provozní náklady) na jednu jednotku investice. Ve vyvážené hře by se čísla neměla výrazně lišit.</p>
+  <div class="scroll"><table><thead><tr><th>Zdroj</th><th>Investováno</th><th>Tržby</th><th>Zisk</th><th>Zisk na jednotku rozpočtu</th><th style="width:30%"></th></tr></thead><tbody>${
+    TECH.map((t,k)=>`<tr><td>${sw(k)}${t.cs}</td><td>${fmt(sim.techInv[k])}</td><td>${fmt(sim.techRev[k],1)}</td><td>${fmt(sim.techProfit[k],1)}</td>
+      <td><b>${perBudget[k]==null?"–":fmt(perBudget[k])}</b></td><td>${perBudget[k]==null?"":`<div class="bar ${perBudget[k]<0?"neg":""}" style="width:${Math.abs(perBudget[k])/mpb*100}%;background:var(${t.color})"></div>`}</td></tr>`).join("")}</tbody></table></div>`;
+};
+
+/* ---------- batch test ---------- */
+$("run2").onclick=()=>{
+  const c=S.cfg, n=c.nTeams, N=Math.max(10,Math.min(20000,Math.round(num($("nGames").value)))), mode=$("strat2").value;
+  const rng=mulberry32(num($("seed2").value)), opts={weather:$("weather2").value,events:$("events2").checked,sigma:S.sigma};
+  const nR=c.rounds.length, hist=Array(nR+1).fill(0), priceTab=c.rounds.map(()=>({})), domAll=Array(6).fill(0), domWin=Array(6).fill(0);
+  const techP=Array(6).fill(0), techI=Array(6).fill(0); let changes=0, priceSum=0, gapSum=0;
+  for(let g=0;g<N;g++){
+    const ports=Array.from({length:n},()=>randomPortfolio(c,rng));
+    const strats=ports.map(()=>mode==="mixed"?(rng()<.5?"full":"rational"):mode);
+    const sim=simulate(c,S.actuals,ports,strats,opts,rng);
+    let ns=0; sim.rounds.forEach((x,r)=>{if(x.res.shortage)ns++; const key=x.res.shortage?"short":String(x.res.price); priceTab[r][key]=(priceTab[r][key]||0)+1; priceSum+=x.res.price});
+    hist[ns]++;
+    const w=argmax(sim.tot); ports.forEach(p=>domAll[dominant(p,c)]++); domWin[dominant(ports[w],c)]++;
+    if(nR>4&&argmax(sim.cum[3])!==w) changes++;
+    const sorted=sim.tot.slice().sort((a,b)=>b-a); gapSum+=(sorted[0]-sorted[1]);
+    for(let t=0;t<6;t++){techP[t]+=sim.techProfit[t];techI[t]+=sim.techInv[t]}
+  }
+  const avgShort=hist.reduce((s,h,k)=>s+h*k,0)/N, chg=changes/N;
+  const ratios=TECH.map((_,t)=>{const ps=domAll[t]/(N*n), ws=domWin[t]/N; return {ps,ws,ratio:ps>0?ws/ps:null}});
+  const worst=ratios.reduce((m,x,t)=>x.ps>=.05&&x.ratio!=null&&x.ratio>m.r?{r:x.ratio,t}:m,{r:0,t:-1});
+  const perB=techP.map((p,t)=>techI[t]>0?p/techI[t]:null), mpb=Math.max(.01,...perB.filter(x=>x!=null).map(Math.abs));
+  const levels=[...new Set(priceTab.flatMap(o=>Object.keys(o)))].sort((a,b)=>a==="short"?1:b==="short"?-1:num(a)-num(b));
+  const mh=Math.max(1,...hist);
+  const verdict=(ok,txt)=>`<li class="${ok?"ok":"warn"}">${ok?"✓":"✗"} ${txt}</li>`;
+  $("out2").innerHTML=`<h3>Souhrn</h3><ul style="margin:4px 0 10px;padding-left:20px">
+    ${verdict(avgShort<=1,`Nedostatek výroby v průměru v ${fmt(avgShort,1)} kolech na hru (cíl: nejvýš 1)`)}
+    ${verdict(worst.r<=1.5,worst.t<0?"Žádná technologie nevyhrává nepřiměřeně často":`Nejvíc zvýhodněná technologie: ${TECH[worst.t].cs}, vyhrává ${fmt(worst.r,1)}× častěji, než odpovídá jejímu zastoupení (cíl: nejvýš 1,5×)`)}
+    ${verdict(chg>=.3,`Vedoucí tým po kole IV nakonec nevyhraje v ${pct(chg)} her (cíl: aspoň 30 %, aby se rozhodovalo i později)`)}
+  </ul>
+  <div class="facts"><div><b>${fmt(priceSum/(N*nR))}</b><span>průměrná cena</span></div><div><b>${fmt(gapSum/N,1)}</b><span>průměrný náskok vítěze před druhým</span></div><div><b>${N}</b><span>odehraných her</span></div></div>
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+  <div><h3>Kolik kol na hru skončí nedostatkem</h3><table><tbody>${hist.map((h,k)=>`<tr><td>${k} kol</td><td>${pct(h/N)}</td><td style="width:60%"><div class="bar ${k>1?"neg":""}" style="width:${h/mh*100}%"></div></td></tr>`).join("")}</tbody></table></div>
+  <div><h3>Vítězové podle převažující technologie</h3><table><thead><tr><th>Převažuje</th><th>Podíl portfolií</th><th>Podíl výher</th><th>Poměr</th></tr></thead><tbody>${
+    ratios.map((x,t)=>`<tr><td>${sw(t)}${TECH[t].cs}</td><td>${pct(x.ps)}</td><td>${pct(x.ws)}</td><td class="${x.ratio!=null&&x.ratio>1.5&&x.ps>=.05?"warn":""}">${x.ratio==null?"–":fmt(x.ratio,2)+"×"}</td></tr>`).join("")}</tbody></table>
+    <p class="note">Převažující technologie = ta, do které portfolio investovalo nejvíc. Poměr 1× znamená, že technologie vyhrává tak často, jak často se vyskytuje.</p></div>
+  </div>
+  <h3>Zisk technologií na jednotku rozpočtu (průměr všech her)</h3><table><tbody>${
+    TECH.map((t,k)=>`<tr><td>${sw(k)}${t.cs}</td><td><b>${perB[k]==null?"–":fmt(perB[k])}</b></td><td style="width:60%">${perB[k]==null?"":`<div class="bar ${perB[k]<0?"neg":""}" style="width:${Math.abs(perB[k])/mpb*100}%;background:var(${t.color})"></div>`}</td></tr>`).join("")}</tbody></table>
+  <h3>Výsledná cena v jednotlivých kolech (podíl her)</h3><div class="scroll"><table><thead><tr><th>Kolo</th>${levels.map(l=>`<th>${l==="short"?"nedostatek":"cena "+fmt(num(l))}</th>`).join("")}</tr></thead><tbody>${
+    c.rounds.map((R,r)=>`<tr><td>${ROMAN[r]} ${R.month}, ${R.part}${R.event!=="none"&&opts.events?` <span class="note">(${EVENT_NAMES[R.event].split(" (")[0]})</span>`:""}</td>${levels.map(l=>{const v=(priceTab[r][l]||0)/N;return `<td class="${l==="short"&&v>.5?"warn":""}">${v?pct(v):""}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+};
+
+/* ---------- boot ---------- */
+renderParams(); renderPorts();
+</script>
+</body>
+</html>

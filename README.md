@@ -16,7 +16,9 @@ zařízení. Hodí se na zkoušení, ve třídě ne.
 
 | Soubor | Co v něm je |
 |---|---|
-| `index.html` | celá hra |
+| `index.html` | celá hra (obrazovky, ukládání, přihlašování) |
+| `engine.js` | výpočet trhu a výchozí parametry; sdílí ho hra i tester |
+| `tester.html` | tester scénářů a kalibrace parametrů, `…/merit-order/tester.html` |
 | `firebase-config.example.js` | vzor připojení k Firebase |
 | `firebase-config.js` | skutečné připojení; **není v repozitáři** (`.gitignore`), na webu ho vytváří workflow |
 | `.github/workflows/deploy.yml` | zveřejnění na GitHub Pages po každé změně ve větvi `main` |
@@ -58,9 +60,9 @@ Moderátor se pozná podle e-mailu svého Google účtu (nemusí to být Gmail, 
 
 ## Úpravy
 
-Hru upravujete v `index.html`, ručně nebo s libovolným AI nástrojem. Parametry hry (ceny, poptávka,
-počasí, události) jsou na začátku skriptu ve funkcích `defaultConfig` a `defaultActuals`,
-za běhu je moderátor mění na záložce Nastavení.
+Hru upravujete v `index.html` a `engine.js`, ručně nebo s libovolným AI nástrojem. Parametry hry
+(ceny, poptávka, počasí, události) jsou v `engine.js` ve funkcích `defaultConfig` a `defaultActuals`,
+za běhu je moderátor mění na záložce Nastavení. Dopad změn si ověříte v `tester.html`.
 
 Lokální zkouška bez Firebase: otevřete `index.html` v prohlížeči. S Firebase zkopírujte
 `firebase-config.example.js` na `firebase-config.js`, vyplňte hodnoty, stránku servírujte přes http

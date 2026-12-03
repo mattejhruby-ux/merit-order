@@ -1,5 +1,23 @@
 # Stav projektu
 
+## 3. 12. 2026
+
+Hotovo (zatím jen lokálně, nenahráno):
+- výpočet trhu vyčleněný do `engine.js`, hra i tester počítají stejným kódem,
+- `tester.html`: parametry, jedna hra s portfolii, hromadný test vyváženosti; přehraná hra s kolegou
+  sedí přesně (týmy bez jádra na desetinu bodu, jádro se liší jen náhodnou odstávkou),
+- workflow zveřejňuje i `engine.js` a `tester.html`.
+
+Výchozí stav (1000 her, náhodná portfolia, náhodné počasí, 6 týmů, plné nasazení):
+- zisk na jednotku rozpočtu: FVE 5,3 · vítr onshore 4,0 · offshore 3,4 · jádro 2,9 · uhlí 1,8 · plyn −1,3,
+- portfolia s převahou FVE vyhrávají 3,5× častěji, než odpovídá jejich podílu, onshore 2,3×, plyn nikdy,
+- cena stojí téměř vždy na 3 (nedostatek nebo plyn), průměr 2,88; nedostatek v průměru 0,6 kola na hru,
+- vedoucí tým po kole IV nakonec prohraje ve 29 % her.
+Příčina: OZE nemá provozní náklad a cena je skoro pořád nahoře, takže každá jednotka OZE vydělá nejvíc.
+
+Další kroky: kalibrace → čtvrtá událost (plánovaná odstávka jádra v létě) → zámek „Řídím hru“
+pro dva moderátory → nahrání a společná zkouška.
+
 ## 23. 11. 2026
 
 Hotovo:

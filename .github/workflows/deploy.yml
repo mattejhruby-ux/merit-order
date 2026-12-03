@@ -35,7 +35,7 @@ jobs:
             exit 1
           fi
           mkdir _site
-          cp index.html _site/
+          cp index.html engine.js tester.html _site/
           printf 'window.FIREBASE_CONFIG = %s;\n' "$FIREBASE_CONFIG" > _site/firebase-config.js
 
       - uses: actions/configure-pages@v6

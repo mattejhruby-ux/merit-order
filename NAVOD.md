@@ -113,8 +113,18 @@ nepromítat: je na ní skutečné počasí.
 3. Automatizace (záložka **Actions** v repozitáři) stránku za minutu zveřejní. Zelená fajfka znamená
    hotovo, červený křížek znamená, že je potřeba se podívat do výpisu.
 
-Výchozí parametry nové hry jsou na začátku skriptu ve funkcích `defaultConfig` (ceny, rozpočet, kola,
-předpovědi) a `defaultActuals` (skutečné počasí). Během hry je moderátor mění na záložce Nastavení.
+Výpočet trhu (merit order, ceny, odstávky) je v souboru `engine.js`, který používá hra i tester.
+Výchozí parametry nové hry jsou tam ve funkcích `defaultConfig` (ceny, rozpočet, kola, předpovědi)
+a `defaultActuals` (skutečné počasí). Během hry je moderátor mění na záložce Nastavení.
+
+**Tester scénářů:** `https://mattejhruby-ux.github.io/merit-order/tester.html`. Počítá stejným
+kódem jako hra, nic neukládá a do hry nezasahuje. Umí:
+- nastavit parametry (technologie, kola, poptávka, předpovědi, skutečné počasí, nejistota počasí)
+  a uložit si je jako JSON,
+- přehrát jednu hru se zadanými portfolii (předvolby, např. „hra s kolegou“) a strategií nasazení,
+- hromadný test: stovky her s náhodnými portfolii a počasím a souhrn, jestli je hra vyvážená
+  (počet kol s nedostatkem, která technologie vyhrává, zisk na jednotku rozpočtu, rozptyl cen).
+Parametry, které se v testeru osvědčí, se pak přepíšou do `defaultConfig` v `engine.js`.
 
 **Zkouška na vlastním počítači:** stačí otevřít `index.html` v prohlížeči. Bez souboru
 `firebase-config.js` hra běží v lokálním režimu jen v tomto jednom prohlížeči a do databáze

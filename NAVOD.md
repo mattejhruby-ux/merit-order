@@ -113,6 +113,19 @@ které hra používá, proto se stav ukládá jako text.
    zůstalo nenasazené), tabulka po zdrojích, celkové pořadí, zisk po kolech, ceny v kolech a rozbalovací
    přehled trhu podle technologií.
 
+**Cena při nedostatku (výchozí 5).** Když všechny nasazené elektrárny dohromady na poptávku nestačí, cenu
+neurčí žádná elektrárna, protože běží všechny. Cenu určí strana spotřeby: v hodině nedostatku cena vyskočí
+na úroveň, za kterou velcí odběratelé omezí spotřebu, a provozovatel soustavy nasadí drahé rezervy. Na
+skutečné burze to jsou cenové špičky až k technickému stropu a právě ony zaplatí elektrárny, které běží jen
+pár hodin v roce. Ve hře dostanou cenu nedostatku všichni, kdo v kole vyrábějí, a prodá se všechno. Hráči
+to mají vysvětlené v pravidlech, moderátor u pole v Nastavení.
+
+Proč 5: původní 3 se rovnaly nabídce plynu, takže nedostatek nic nepřidal a plyn i uhlí byly ztrátové.
+Kalibrace na 7 je oživila, ale jedno kolo s nedostatkem pak příliš rozhodovalo o pořadí. 4 by se rovnala
+uhlí s drahou povolenkou a v testu scénáře by plyn spadl na 1,9 a uhlí na 2,4 (FVE 3,4). Při 5 vychází
+(6 týmů, zisk na jednotku rozpočtu) FVE 3,6, onshore 3,1, offshore 3,4, jádro 3,0, uhlí 2,6, plyn 2,1.
+Plyn zůstává nejslabší, to je otevřený bod.
+
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
 **Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení
 nepromítat: je na ní skutečné počasí. Proto se otevře až po potvrzení „Obrazovka se nepromítá“ a po

@@ -161,3 +161,18 @@ Test scénáře (400 her, náhodná portfolia, zisk na jednotku rozpočtu FVE / 
 | 12 | 3,1 / 3,3 / 3,6 / 3,1 / 2,9 / 2,3 | 3,7 / 3,2 / 3,5 / 3,1 / 2,9 / 2,2 |
 
 Nedostatek výroby za hru (6 týmů): 1,24 → 1,13 kola.
+
+## 5. 12. 2026 — cena při nedostatku 5
+
+Výchozí cena při nedostatku snížena ze 7 na 5, ostatní parametry beze změny. Test scénáře (500 her,
+náhodná portfolia, strategie mixed, zisk na jednotku rozpočtu FVE / onshore / offshore / jádro / uhlí / plyn):
+
+| cena při nedostatku | 6 týmů | změna vedoucího |
+|---|---|---|
+| 3 | 3,2 / 2,8 / 3,1 / 2,7 / 2,2 / 1,7 | 0,33 |
+| 4 | 3,4 / 2,9 / 3,2 / 2,9 / 2,4 / 1,9 | 0,39 |
+| **5** | 3,6 / 3,1 / 3,4 / 3,0 / 2,6 / 2,1 | 0,44 |
+| 7 | 4,0 / 3,4 / 3,8 / 3,3 / 3,1 / 2,5 | 0,49 |
+
+Varianta k diskusi (nenahraná): 4 + provozní náklad uhlí a plynu 0,5 dává 3,4 / 2,9 / 3,2 / 2,9 / 3,2 / 2,7.
+Zdůvodnění ceny nedostatku je v pravidlech pro hráče, u pole v Nastavení a v NAVOD.md.

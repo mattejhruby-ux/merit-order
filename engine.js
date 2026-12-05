@@ -22,7 +22,7 @@ function defaultConfig(n){
   // load factors averaged over the 8 rounds: solar ~1300 h (a bit above a typical CZ year of ~1050 h), onshore ~2000 h, offshore ~3300 h
   const fs=[0,.1,.4,0,.52,.15,0,.02], fon=[.35,.27,.16,.22,.1,.13,.27,.34], fof=[.55,.42,.28,.37,.18,.23,.45,.55];
   return {
-    title:"Merit order", nTeams:n, budget:40, shortagePrice:7, current:0,
+    title:"Merit order", nTeams:n, budget:40, shortagePrice:5, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
     teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
     // investment costs as in the original game; renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price

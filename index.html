@@ -573,7 +573,8 @@ function viewRound(){
     <div class="panel scroll"><table><thead><tr><th>${L("Firma","Company")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}<br><span class="note">${L("nasazeno / vlastní","deployed / owned")}</span></th>`).join("")}</tr></thead>
       <tbody>${rows}</tbody></table>
       <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="fillAll" data-r="${r}">${L("Vyplnit vše","Fill in all")}</button>
-      <span class="note">${L("Firmám, které ještě neodeslaly, nasadí všechny jejich zdroje. Odeslaná nasazení nemění.","Deploys all sources for companies that have not submitted yet. Submitted deployments stay unchanged.")}</span></div>
+      <span class="note">${L("Firmám, které ještě neodeslaly, nasadí všechny jejich zdroje. Odeslaná nasazení nemění. Pak můžeš čísla v tabulce upravit.","Deploys all sources for companies that have not submitted yet. Submitted deployments stay unchanged. You can then edit the numbers in the table.")}</span></div>
+      ${S.manualRound===r&&c.autoReveal?`<p class="note warn" style="margin-top:10px">${L("Nasazení zadáváš ručně, proto se trh v tomto kole sám neuzavře. Až budeš hotový, dej Uzavřít trh.","You are entering deployments by hand, so the market will not close by itself this round. When you are done, press Close the market.")}</p>`:""}
       <p class="note" style="margin-top:10px">${L("Tady můžeš zadat nasazení za firmu, která nemá vlastní zařízení. Hodnoty nad vlastní kapacitou se při výpočtu ořežou.","Here you can enter deployment for a company without its own device. Values above owned capacity are capped in the calculation.")}</p></div>`;
   }
   h+=`<div class="row"><button class="btn" data-act="close" data-r="${r}" ${S.actuals&&S.frozen&&!c.editWindow?"":"disabled"}>${L("Uzavřít trh","Close the market")}</button></div>`;
@@ -876,6 +877,7 @@ async function onChange(el){
   const d=el.dataset, c=S.cfg, v=el.value;
   try{
     if(d.in==="alloc"){
+      if(isMod()) S.manualRound=+d.r; // moderator edits by hand: do not close the market behind their back
       const r=+d.r,i=+d.i, cur=(alloc(r,i)||Z()).slice();
       TECHS.forEach((_,k)=>{const id=`a-${r}-${i}-${k}`;if(S.drafts[id]!=null)cur[k]=Math.max(0,num(S.drafts[id]))});
       TECHS.forEach((_,k)=>delete S.drafts[`a-${r}-${i}-${k}`]);
@@ -959,6 +961,7 @@ async function act(a,el){
   else if(a==="timerStop"){await saveCfg({roundEndsAt:null})}
   else if(a==="fillAll"){
     const r=+el.dataset.r, todo=c.teams.slice(0,c.nTeams).map((_,i)=>i).filter(i=>!alloc(r,i));
+    S.manualRound=r;
     todo.forEach(i=>TECHS.forEach((_,k)=>delete S.drafts[`a-${r}-${i}-${k}`]));
     await Promise.all(todo.map(i=>writeTeam(i,{alloc:{[r]:basePort(i).map(x=>Math.max(0,num(x)))}})));
     toast(todo.length?L(`Vyplněno ${todo.length} firmám.`,`Filled in for ${todo.length} companies.`):L("Všechny firmy už odeslaly.","All companies have already submitted."));
@@ -1028,7 +1031,7 @@ async function closeRound(r){
 let autoBusy=false;
 async function maybeAutoReveal(){
   const c=S.cfg; if(!isMod()||!c||c.phase!=="hra"||!c.autoReveal||c.editWindow||autoBusy) return;
-  const r=c.current; if(closed(r)||!S.actuals||!S.frozen||S.autoFired===r) return;
+  const r=c.current; if(closed(r)||!S.actuals||!S.frozen||S.autoFired===r||S.manualRound===r) return;
   let all=true; for(let i=0;i<c.nTeams;i++) if(!alloc(r,i)) all=false;
   if(!(all||deadlinePassed())) return;
   S.autoFired=r; autoBusy=true;

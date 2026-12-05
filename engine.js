@@ -18,7 +18,8 @@ function defaultConfig(n){
   n = n || 4;
   const months=["Leden","Březen","Květen","Červen","Červenec","Srpen","Říjen","Prosinec"];
   const parts=["večer","ráno","odpoledne","noc","poledne","ráno","večer","ráno"];
-  const fs=[0,.15,.5,0,.7,.25,0,.03], fon=[.38,.3,.18,.25,.12,.15,.3,.4], fof=[.58,.45,.3,.4,.2,.25,.48,.6];
+  // load factors averaged over the 8 rounds match a typical CZ/DE year: solar ~1050 h, onshore ~2000 h, offshore ~3300 h
+  const fs=[0,.08,.32,0,.42,.12,0,.02], fon=[.35,.27,.16,.22,.1,.13,.27,.34], fof=[.55,.42,.28,.37,.18,.23,.45,.55];
   return {
     title:"Merit order", nTeams:n, budget:40, shortagePrice:7, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
@@ -30,7 +31,7 @@ function defaultConfig(n){
   };
 }
 function defaultActuals(){
-  const as=[0,.1,.42,0,.76,.3,0,.02], aon=[.45,.22,.2,.3,.06,.1,.36,.33], aof=[.62,.38,.33,.44,.15,.2,.52,.5];
+  const as=[0,.06,.3,0,.48,.1,0,.02], aon=[.4,.2,.18,.27,.05,.09,.33,.3], aof=[.6,.36,.31,.42,.14,.19,.5,.49];
   return {lf:as.map((_,i)=>[as[i],aon[i],aof[i]])};
 }
 

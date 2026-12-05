@@ -1,5 +1,25 @@
 # Stav projektu
 
+## 5. 12. 2026 (večer) — reálné load factory
+
+Průměr OZE za 8 kol odpovídá typickému roku v ČR/DE (dosud FVE ~1750 h, onshore ~2210 h, offshore ~3440 h):
+
+| | FVE | onshore | offshore |
+|---|---|---|---|
+| předpověď, průměr 8 kol | 12 % · 1050 h | 23 % · 2010 h | 38 % · 3320 h |
+| skutečnost, průměr 8 kol | 12 % · 1050 h | 23 % · 1990 h | 38 % · 3300 h |
+
+Se starými investicemi by FVE spadla na 2,2 a fosilní zdroje vyskočily na 4,1 (zisk na jednotku rozpočtu).
+**Nahrané jsou jen load factory, investice zůstaly (FVE 1,7 · onshore 2,5 · offshore 4)** — o investicích
+se ještě bude diskutovat. S nimi hra teď straní fosilním zdrojům.
+Návrh k diskusi (nenahraný): investice FVE 1,2 · onshore 2,3 · offshore 3,6 (jádro 8, uhlí 4,5, plyn 2,5
+beze změny); poměr FVE : onshore : offshore = 1 : 1,9 : 3 odpovídá reálným investičním nákladům na MW.
+Výsledky s návrhem (1500 her, skutečné / náhodné počasí): nedostatek 1,7/1,6 (4 týmy), 1,3 (6), 1,2/1,1 (8), 0,9/0,8 (12);
+nejvíc zvýhodněná technologie 1,3–1,5× (12 týmů se skutečným počasím 1,7×, plyn); zisk na jednotku rozpočtu
+FVE 2,7 · onshore 2,9 · offshore 3,1 · jádro 3,4 · uhlí 3,4 · plyn 2,5–2,7 (6 týmů). Nižší poptávka zkoušena,
+snižuje nedostatek, ale plyn pak spadne na 1,4–1,6.
+Pod tabulkou kol v Nastavení přibyl řádek s průměrem za kola a přepočtem na hodiny za rok.
+
 ## 5. 12. 2026 (odpoledne)
 
 - Tlačítko „Obnovit výchozí poptávku“ nahrazeno tlačítkem „Načíst výchozí nastavení pro N týmů“: načte celou

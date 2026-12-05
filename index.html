@@ -741,6 +741,8 @@ function viewTeam(){
 }
 
 /* ----- Settings ----- */
+function lfCell(vals){const a=vals.reduce((s,v)=>s+num(v),0)/Math.max(1,vals.length);
+  return `<td>${fmt(a*100,0)} %<br><span class="note">${fmt(Math.round(a*8760/10)*10,0)} h</span></td>`}
 function viewSettings(){
   const c=S.cfg, A=S.actuals?.lf, lockN=c.phase!=="nakup";
   return `<h1>${L("Nastavení hry","Game settings")}</h1>
@@ -773,7 +775,10 @@ function viewSettings(){
     <td><input type="number" step="0.1" id="s-d-${r}" data-in="round" data-f="demand" data-r="${r}" value="${R.demand}"></td>
     ${[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-f-${r}-${k}" data-in="fc" data-r="${r}" data-k="${k}" value="${R.forecast[k]}"></td>`).join("")}
     ${A?[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-a-${r}-${k}" data-in="act" data-r="${r}" data-k="${k}" value="${A[r]?.[k]??0}"></td>`).join(""):""}
-  </tr>`).join("")}</tbody></table>
+  </tr>`).join("")}</tbody>
+  <tfoot><tr><td colspan="5">${L(`Průměr za ${c.rounds.length} kol, přepočtený na hodiny plného výkonu za rok`,`Average over ${c.rounds.length} rounds as full-load hours per year`)}</td>
+    ${[0,1,2].map(k=>lfCell(c.rounds.map(R=>R.forecast[k]))).join("")}${A?[0,1,2].map(k=>lfCell(c.rounds.map((_,r)=>A[r]?.[k]??0))).join(""):""}</tr></tfoot></table>
+  <p class="note">${L("Pro srovnání typický rok v Česku a Německu: FVE asi 1 050 h (12 %), vítr na pevnině asi 2 000 h (23 %), vítr na moři asi 3 300 h (38 %).","For comparison, a typical year in Czechia and Germany: solar about 1,050 h (12%), onshore wind about 2,000 h (23%), offshore wind about 3,300 h (38%).")}</p>
   <p class="note">${L("Měsíce a části dne piš česky (Leden, poledne…), v angličtině se přeloží samy.","Enter months and times of day in Czech (Leden, poledne…); they are translated automatically in English.")}</p>
   <div class="row" style="margin-top:10px"><button class="btn ${S.defArm?"danger":"ghost"}" data-act="loadDefaults">${S.defArm?L("Opravdu přepsat nastavení výchozími hodnotami","Really overwrite the settings with the defaults"):L(`Načíst výchozí nastavení pro ${c.nTeams} týmů`,`Load default settings for ${c.nTeams} teams`)}</button>
   <span class="note">${L(`Přepíše kola (měsíce, části dne, poptávku, předpovědi, skutečné počasí, události), provozní náklady, ceny a cenu při nedostatku výchozí kalibrací. Poptávka se přepočte na ${c.nTeams} týmů (pro 4 týmy ${BASE_DEMAND.join(", ")}). Uzavřená kola zůstanou, investice se mění jen ve fázi nákupu.`,

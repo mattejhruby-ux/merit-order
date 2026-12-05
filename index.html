@@ -174,6 +174,9 @@ const EVENTS=Object.fromEntries(Object.entries({
   nuclear:{when:"post",
     cs:["Neplánovaná odstávka jaderných bloků","Kontrola odhalila korozi a nedostatky v revizích. Vybrané jaderné bloky musely být okamžitě odstaveny. Odstavené bloky v tomto kole nic nevyrobily a neplatí se za ně ani provozní náklady. Jejich majitelé ale přišli o tržby."],
     en:["Unplanned outage of nuclear units","An inspection uncovered corrosion and flawed maintenance records. Selected nuclear units had to be shut down immediately. Units taken offline produced nothing in this round and pay no operating costs, but their owners lost the revenue."]},
+  planned:{when:"ante",
+    cs:["Plánovaná odstávka jaderných bloků","Letní odstávka na výměnu paliva. Provozovatelé ji ohlásili předem: vybrané jaderné bloky budou v tomto kole mimo provoz. Odstavené bloky nic nevyrobí a neplatí se za ně provozní náklady. Nasadit můžete jen bloky, které jsou v provozu."],
+    en:["Planned outage of nuclear units","Summer refuelling outage. The operators announced it in advance: selected nuclear units will be offline in this round. Units in outage produce nothing and pay no operating costs. You can deploy only the units in operation."]},
   co2:{when:"ante",
     cs:["Dramatické zdražení emisních povolenek","Cena povolenek na burze vyskočila. Uhelné elektrárny mají v tomto kole provozní náklad vyšší o 1,5 a nabízejí za 4, tedy dráž než plynové."],
     en:["Carbon allowance prices soar","The price of emission allowances has jumped. In this round coal plants have operating costs higher by 1.5 and bid at 4, which makes them more expensive than gas."]},
@@ -332,8 +335,23 @@ function countdownHTML(size){
 function eventBanner(ev,r,past,extra){const E=EVENTS[ev||"none"]; if(!E||!ev||ev==="none") return "";
   return `<div class="alert" role="alert"><div class="alert-k">${L("Mimořádná zpráva","Breaking news")}</div><div class="alert-t">${E.name}</div><p>${E.text}</p>
     ${extra||""}<p class="alert-d">${L(`Platí jen pro kolo ${RN(r)} Od dalšího kola se vše vrací do normálu.`,`${past?"This applied":"This applies"} to round ${RN(r)} only. From the next round everything is back to normal.`)}</p></div>`}
+function plannedHTML(o,only){
+  if(!o) return only==null?`<p class="note">${L("Bloky do odstávky se vylosují, jakmile kolo začne.","The units in outage are drawn as soon as the round starts.")}</p>`:"";
+  const sum=o.hit.reduce((a,b)=>a+b,0), en=LANG==="en";
+  const zze=n=>[2,3,4,7,13,14,17].includes(n)?"ze":"z";
+  const of=(h,n)=>en?`${h} of ${n} ${n===1?"unit":"units"}`:`${h} ${zze(n)} ${n} ${n===1?"bloku":"bloků"}`;
+  if(only!=null){const h=o.hit[only]||0, n=o.inst[only]||0;
+    if(!n) return `<p><b>${L("Jaderné bloky nemáte, odstávka se vás netýká.","You have no nuclear units, the outage does not affect you.")}</b></p>`;
+    if(!h) return `<p><b>${L("Vaše jaderné bloky odstávka nezasáhla.","The outage does not affect your nuclear units.")}</b></p>`;
+    return `<p><b>${L(`Vaše firma má v odstávce ${of(h,n)}. Nasadit můžete nejvýš ${n-h}.`,`Your company has ${of(h,n)} in outage. You can deploy at most ${n-h}.`)}</b>${o.dep?.[only]?` ${L(`Nasadili jste o ${o.dep[only]} víc, ty nic nevyrobily.`,`You deployed ${o.dep[only]} more; those produced nothing.`)}`:""}</p>`}
+  if(!o.total) return `<p><b>${L("Na trhu není žádný jaderný blok, odstávka se nikoho netýká.","There are no nuclear units on the market, the outage affects no one.")}</b></p>`;
+  const list=o.hit.map((h,i)=>h?`<li><b>${esc(teamName(i))}</b>: ${L("v odstávce","in outage")} ${of(h,o.inst[i])}</li>`:"").join("");
+  return `<p style="font-size:1.2rem;margin-bottom:4px"><b>${L("V odstávce jsou bloky těchto firem:","Units of these companies are in outage:")}</b></p><ul style="font-size:1.1rem;margin:0 0 8px;padding-left:22px">${list}</ul>
+    <p>${L(`Celkem v odstávce ${sum} z ${o.total} jaderných bloků na trhu.`,`In total ${sum} of ${o.total} nuclear units on the market are in outage.`)}</p>`;
+}
 function outageHTML(res,only){
   const o=res.outage; if(!o) return "";
+  if(o.planned) return plannedHTML(o,only);
   const sum=o.hit.reduce((a,b)=>a+b,0), inst=i=>o.inst?o.inst[i]:null;
   if(LANG==="en"){
     const of=(h,n)=>n!=null?`${h} of ${n} ${n===1?"unit":"units"}`:`${h} ${blk(h)}`;
@@ -519,7 +537,7 @@ function viewRound(){
   const full=isClosed&&st>=3;
   let h=`<h1>${roundTitle(r,R)}</h1>`;
   if(r<=c.current){
-    if(!isClosed||st===1) h+=eventBanner(A.visibleEv,r,false);
+    if(!isClosed||st===1) h+=eventBanner(A.visibleEv,r,false,A.visibleEv==="planned"?plannedHTML(c.planned?.[r],null):"");
     else h+=eventBanner(res.ev,r,st>=3,outageHTML(res,null));
   }
   h+=`<div class="facts">
@@ -712,7 +730,7 @@ function viewTeam(){
   const r=c.current, R=c.rounds[r], A=roundParams(c,r,true);
   if(!closed(r)){
     const a=alloc(r,i), locked=deadlinePassed()||ro;
-    h+=`<h2>${roundTitle(r,R)}</h2>${eventBanner(A.visibleEv,r,false)}
+    h+=`<h2>${roundTitle(r,R)}</h2>${eventBanner(A.visibleEv,r,false,A.visibleEv==="planned"?plannedHTML(c.planned?.[r],i):"")}
     <div class="facts"><div class="fact">${countdownHTML("")}</div><div class="fact"><b>${fmt(A.demand,1)}</b><span>${L("očekávaná poptávka","expected demand")}</span></div>
     ${TECHS.slice(0,3).map((t,k)=>`<div class="fact"><b>${pct(R.forecast[k])}</b><span>${t.name}, ${L("předpověď","forecast")}</span></div>`).join("")}</div>
     <div class="panel scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Vlastníte","You own")}</th><th>${L("Nasadit v kole","Deploy this round")}</th><th>${L("Provozní náklad","Operating cost")}</th></tr></thead><tbody>
@@ -968,7 +986,8 @@ async function act(a,el){
     const r=+el.dataset.r, todo=c.teams.slice(0,c.nTeams).map((_,i)=>i).filter(i=>!alloc(r,i));
     S.manualRound=r;
     todo.forEach(i=>TECHS.forEach((_,k)=>delete S.drafts[`a-${r}-${i}-${k}`]));
-    await Promise.all(todo.map(i=>writeTeam(i,{alloc:{[r]:basePort(i).map(x=>Math.max(0,num(x)))}})));
+    const po=c.rounds[r].event==="planned"?c.planned?.[r]:null; // planned outage: fill in only the units in operation
+    await Promise.all(todo.map(i=>writeTeam(i,{alloc:{[r]:basePort(i).map((x,k)=>Math.max(0,num(x)-(po&&k===3?num(po.hit[i]):0)))}})));
     toast(todo.length?L(`Vyplněno ${todo.length} firmám.`,`Filled in for ${todo.length} companies.`):L("Všechny firmy už odeslaly.","All companies have already submitted."));
   }
   else if(a==="simRun"){simRun()}
@@ -994,7 +1013,7 @@ async function act(a,el){
     const names=c.teams.map((_,i)=>"Tým "+(i+1));
     for(const k of Object.keys(S.entries)) await Store.del("entries/"+k);
     S.entries={}; await Store.del("hidden/portfolios"); S.frozen=null;
-    await saveCfg({results:{},stage:{},current:0,phase:"nakup",editWindow:false,roundEndsAt:null,teams:names}); toast(L("Hra začíná znovu nákupem.","The game restarts with buying."));
+    await saveCfg({results:{},stage:{},planned:{},current:0,phase:"nakup",editWindow:false,roundEndsAt:null,teams:names}); toast(L("Hra začíná znovu nákupem.","The game restarts with buying."));
   }else if(a==="pickTeam"){
     const i=+el.dataset.i;
     if(Store.isAdmin&&S.player){S.playerTeam=i;try{sessionStorage.setItem("mo-pteam",i)}catch(e){};render();return}
@@ -1027,11 +1046,21 @@ async function closeRound(r){
   if(closed(r)||!S.frozen||!S.actuals) return;
   const ports=S.frozen.units.slice(0,n);
   const allocs=Array.from({length:n},(_,i)=>alloc(r,i)||Z());
-  const outage=(c.rounds[r].event==="nuclear")?drawOutage(ports,allocs,n):null;
+  const ev=c.rounds[r].event;
+  const outage=ev==="nuclear"?drawOutage(ports,allocs,n):ev==="planned"?applyPlanned(plannedFor(r,ports)||plannedOutage(ports,n),allocs,n):null;
   const res=clearRound(c,r,S.actuals.lf[r],allocs,ports,outage);
   if(isMod()) S.view=r;
   const post=EVENTS[res.ev]?.when==="post"; S.lastAnimated=null;
   await saveCfg({results:Object.assign({},c.results,{[r]:res}),stage:Object.assign({},c.stage,{[r]:post?2:3}),roundEndsAt:null});
+}
+// planned outage of the current round: drawn once by the moderator and stored in the config, so teams see it before gate closure
+function plannedFor(r,ports){const o=S.cfg.planned?.[r]; return o&&JSON.stringify(o.inst)===JSON.stringify(ports.map(p=>num(p[3])))?o:null}
+let planBusy=false;
+async function ensurePlanned(){
+  const c=S.cfg; if(!isMod()||!c||c.phase!=="hra"||c.editWindow||planBusy||!S.frozen) return;
+  const r=c.current; if(closed(r)||c.rounds[r]?.event!=="planned") return;
+  const ports=S.frozen.units.slice(0,c.nTeams); if(plannedFor(r,ports)) return;
+  planBusy=true; try{await saveCfg({planned:Object.assign({},c.planned,{[r]:plannedOutage(ports,c.nTeams)})})}catch(e){}finally{planBusy=false}
 }
 let autoBusy=false;
 async function maybeAutoReveal(){
@@ -1048,6 +1077,7 @@ setInterval(()=>{
   const left=S.cfg.roundEndsAt?S.cfg.roundEndsAt-Date.now():null;
   document.querySelectorAll("[data-cd]").forEach(el=>{el.textContent=cdText(); el.classList.toggle("over",left!=null&&left<=0); el.classList.toggle("warnt",left!=null&&left>0&&left<=20000)});
   const exp=deadlinePassed(); if(exp!==S.wasExpired){S.wasExpired=exp; render(); maybeAutoReveal()}
+  ensurePlanned();
 },250);
 function drawQR(){
   if(typeof QRCode==="undefined") return;

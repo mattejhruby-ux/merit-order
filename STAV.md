@@ -1,5 +1,40 @@
 # Stav projektu
 
+## 5. 12. 2026 (noc) — odstávky jádra
+
+- Neplánovaná odstávka (kolo II, po uzávěrce): náhodně 50–80 % všech instalovaných jaderných bloků
+  (dosud 1 blok až 40 %).
+- Nová událost plánovaná odstávka (kolo VI Srpen, ohlášená): třetina až dvě třetiny bloků, losuje se při
+  začátku kola, týmy vidí své bloky v odstávce; uloženo v `game/config` pod `planned`.
+- Dopad na jádro (6 týmů, původní investice, skutečné / náhodné počasí):
+
+  | | zisk jádra na jednotku rozpočtu | jak často vyhrává portfolio s převahou jádra |
+  |---|---|---|
+  | dřívější odstávka (1 blok až 40 %) | 3,7 | 2,2× / 2,0× |
+  | jen nová neplánovaná (50–80 %) | 3,5 | 1,4× |
+  | obě odstávky | 3,3–3,4 | 0,7–0,8× |
+
+  S oběma odstávkami: FVE 3,3 · onshore 3,4 · offshore 3,8 · jádro 3,3–3,4 · uhlí 3,2 · plyn 2,6–2,8;
+  nejvíc zvýhodněný je teď offshore (1,8–1,9×, při 12 týmech 2,2×); nedostatek 1,9 (4 týmy), 1,7–1,8 (6),
+  1,5–1,7 (8), 1,4–1,6 (12), protože odstávky ubírají výkon.
+
+## 5. 12. 2026 (pozdě večer) — původní investice + reálné load factory
+
+Investice vrácené na původní hodnoty FVE 1 · onshore 2 · offshore 3 · jádro 7 · uhlí 5 · plyn 4. Ostatní zůstává
+z kalibrace: OZE nabízí za 0, provozní náklad plynu 1, cena při nedostatku 7, kola s reálnými load factory.
+Výsledky (1500 her, náhodná portfolia, nasazení napůl plné/rozumné, skutečné / náhodné počasí):
+
+| týmů | nedostatek | nejvíc zvýhodněná | zisk na jednotku rozpočtu FVE · on · off · jádro · uhlí · plyn |
+|---|---|---|---|
+| 4 | 1,4 | jádro 1,8–1,9× | 3,1 · 3,3 · 3,7 · 3,8 · 2,8 · 2,1 |
+| 6 | 1,2 | jádro 2,0–2,2× | 3,1 · 3,2 · 3,6 · 3,7 · 2,8 · 2,0 |
+| 8 | 1,0–1,1 | jádro 2,0–2,3× | 3,2 · 3,2 · 3,5 · 3,7 · 2,7 · 2,1 |
+
+OZE jsou s reálnými load factory a původními investicemi vyrovnané; straní se jádru, nejslabší je plyn.
+Úpravy kol (poptávka ±5 %, vyšší večerní špičky, přesun výpadku jádra) rozdíl zmenší nejvýš na 19 %, ale
+nedostatek vyskočí na 1,8 kola. Levnější plyn (2,5) nepomůže: týmy ho koupí víc a výdělek na jednotku klesne.
+Plně původní parametry (plyn provoz 2, OZE nabízí za 1, nedostatek 3) dávají plyn do ztráty (−0,3 až −0,5).
+
 ## 5. 12. 2026 (večer) — reálné load factory
 
 Průměr OZE za 8 kol odpovídá typickému roku v ČR/DE (dosud FVE ~1750 h, onshore ~2210 h, offshore ~3440 h):

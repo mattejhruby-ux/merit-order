@@ -5,10 +5,11 @@
 
 const NTECH = 6;
 const BASE_DEMAND = [25,23,20,15,19,21,23,25];              // demand per round for 4 teams
-const DEFAULT_EVENTS = {1:"nuclear",4:"heat",6:"co2"};
-const NUCLEAR_OUTAGE_MAX = 0.4; // random outage hits 1 unit up to 40 % of all installed nuclear units
+const DEFAULT_EVENTS = {1:"nuclear",4:"heat",5:"planned",6:"co2"};
+// share of all installed nuclear units taken offline: unplanned outage (after gate closure), planned summer refuelling (announced)
+const NUCLEAR_OUTAGE = {nuclear:[0.5,0.8], planned:[1/3,2/3]};
 // ante = announced before gate closure, post = revealed only after it
-const EVENT_TIMING = {none:"ante", nuclear:"post", co2:"ante", heat:"post"};
+const EVENT_TIMING = {none:"ante", nuclear:"post", planned:"ante", co2:"ante", heat:"post"};
 
 function round1(x){return Math.round(x*10)/10}
 function round3(x){return Math.round(x*1000)/1000}
@@ -24,8 +25,8 @@ function defaultConfig(n){
     title:"Merit order", nTeams:n, budget:40, shortagePrice:7, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
     teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
-    // calibration 12/2026: renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price
-    invest:[1.7,2.5,4,8,4.5,2.5], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
+    // investment costs as in the original game; renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price
+    invest:[1,2,3,7,5,4], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
     rounds:months.map((m,i)=>({month:m, part:parts[i], demand:round1(BASE_DEMAND[i]*n/4), forecast:[fs[i],fon[i],fof[i]], event:DEFAULT_EVENTS[i]||"none"})),
     results:{}
   };
@@ -87,18 +88,36 @@ function clearRound(cfg, r, lf, allocs, ports, outage){
           price, marginal, shortage, team, priceLevels:P.price.slice(), ev:P.ev, outage:outage||null};
 }
 
-// random unit-level outage; a unit only matters if it was deployed. rng defaults to Math.random.
+function outageCount(total,kind,rng){const [lo,hi]=NUCLEAR_OUTAGE[kind]; return Math.min(total,Math.round(total*(lo+rng()*(hi-lo))))}
+// unplanned unit-level outage after gate closure; a unit only matters if it was deployed. rng defaults to Math.random.
 function drawOutage(ports, allocs, n, rng){
   rng=rng||Math.random;
   const units=[], inst=Array(n).fill(0);
   for(let i=0;i<n;i++){inst[i]=num(ports[i]?.[3]); const dep=Math.min(inst[i],num(allocs[i]?.[3]));
     for(let j=0;j<inst[i];j++) units.push({i,dep:j<dep});}
-  const hit=Array(n).fill(0), dep=Array(n).fill(0), I=units.length, maxK=Math.floor(NUCLEAR_OUTAGE_MAX*I);
-  const k=maxK>=1?1+Math.floor(rng()*maxK):(rng()<NUCLEAR_OUTAGE_MAX*I?1:0);
+  const hit=Array(n).fill(0), dep=Array(n).fill(0), I=units.length, k=outageCount(I,"nuclear",rng);
   for(let a=I-1;a>0;a--){const b=Math.floor(rng()*(a+1));[units[a],units[b]]=[units[b],units[a]]}
   units.slice(0,k).forEach(u=>{hit[u.i]++; if(u.dep) dep[u.i]++});
   return {hit,dep,inst,total:I};
 }
+
+// planned outage (summer refuelling): drawn before the round and announced, so teams can deploy only what is available
+function plannedOutage(ports, n, rng){
+  rng=rng||Math.random;
+  const units=[], inst=Array(n).fill(0);
+  for(let i=0;i<n;i++){inst[i]=num(ports[i]?.[3]); for(let j=0;j<inst[i];j++) units.push(i);}
+  const hit=Array(n).fill(0), I=units.length, k=outageCount(I,"planned",rng);
+  for(let a=I-1;a>0;a--){const b=Math.floor(rng()*(a+1));[units[a],units[b]]=[units[b],units[a]]}
+  units.slice(0,k).forEach(i=>hit[i]++);
+  return {hit,inst,total:I,planned:true};
+}
+// deployed nuclear above the available units produces nothing (dep = units lost)
+function applyPlanned(o, allocs, n){
+  const dep=Array.from({length:n},(_,i)=>{const inst=num(o.inst[i]), avail=inst-num(o.hit[i]); return Math.max(0,Math.min(num(allocs[i]?.[3]),inst)-avail)});
+  return Object.assign({},o,{dep});
+}
+// portfolios without the units in planned outage
+const availablePorts=(ports,o)=>ports.map((p,i)=>p.map((u,t)=>t===3?Math.max(0,num(u)-num(o.hit[i])):u));
 
 /* ---------- simulation (shared by the tester and the game's settings page) ---------- */
 const WEATHER_SIGMA=[.08,.12,.10]; // spread of actual load factors around the forecast in random-weather mode
@@ -138,12 +157,13 @@ function simulate(cfg,actuals,ports,strats,opts,rng){
   for(let r=opts.from||0;r<c.rounds.length;r++){
     const R=c.rounds[r], lf=weatherFor(R,actuals?.lf?.[r],opts.weather,opts.sigma,rng);
     let fp=null; const ante=roundParams(c,r,true);
-    const allocs=ports.map((p,i)=>{
+    const po=R.event==="planned"?plannedOutage(ports,n,rng):null, avail=po?availablePorts(ports,po):ports;
+    const allocs=avail.map((p,i)=>{
       if(strats[i]!=="rational") return p.slice();
-      if(fp==null) fp=forecastPrice(c,r,ports);
+      if(fp==null) fp=forecastPrice(c,r,avail);
       return p.map((u,t)=>ante.price[t]<=fp+1e-9?u:0);
     });
-    const outage=R.event==="nuclear"?drawOutage(ports,allocs,n,rng):null;
+    const outage=R.event==="nuclear"?drawOutage(ports,allocs,n,rng):po?applyPlanned(po,allocs,n):null;
     const res=clearRound(c,r,lf,allocs,ports,outage), P=roundParams(c,r), rt=Array(NTECH).fill(0);
     for(let t=0;t<NTECH;t++){
       let units=0; for(let i=0;i<n;i++){let u=Math.max(0,Math.min(num(allocs[i][t]),num(ports[i][t]))); if(t===3&&outage)u=Math.max(0,u-(outage.dep[i]||0)); units+=u}

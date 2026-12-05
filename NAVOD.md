@@ -97,8 +97,14 @@ které hra používá, proto se stav ukládá jako text.
 3. **Kola I až VIII:** spustit odpočet (2 minuty). Týmy odešlou nasazení. Trh se uzavře sám, když odešlou
    všichni nebo vyprší čas. Pak odhalit výsledek a pokračovat dalším kolem.
 4. Po kole IV je možné otevřít **úpravy portfolií** (drobné změny do limitu).
-5. **Události** v kolech II, V a VII (jaderná odstávka, vlna veder, drahé povolenky). Některé se oznámí předem,
-   jiné se ukážou až po uzávěrce.
+5. **Události** ve výchozím nastavení:
+   - kolo II, *neplánovaná odstávka jádra*: až po uzávěrce se náhodně odstaví 50–80 % všech jaderných bloků
+     na trhu; zasažené nasazené bloky nic nevyrobí a neplatí provoz,
+   - kolo V, *vlna veder*: po uzávěrce se ukáže, že poptávka je o 20 % vyšší,
+   - kolo VI, *plánovaná odstávka jádra* (letní výměna paliva): ohlášená předem; jakmile kolo začne, hra
+     vylosuje třetinu až dvě třetiny všech jaderných bloků a každý tým vidí, kolik jich má v odstávce
+     a kolik smí nasadit; „Vyplnit vše“ nasadí jen bloky v provozu,
+   - kolo VII, *drahé povolenky*: ohlášené předem, uhlí má provozní náklad o 1,5 vyšší a nabízí za 4.
 6. **Výsledky** ukazují průběžné a konečné pořadí.
 
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko

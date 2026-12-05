@@ -571,7 +571,10 @@ function viewRound(){
     h+=`<div class="panel row"><label for="ev-${r}">${L("Událost v kole","Event in this round")}</label>
       <select id="ev-${r}" data-in="event" data-r="${r}">${Object.entries(EVENTS).map(([k,E])=>`<option value="${k}" ${A.ev===k?"selected":""}>${E.name}${E.when==="post"&&k!=="none"?L(" (odhalí se až po uzávěrce)"," (revealed after gate closure)"):""}</option>`).join("")}</select></div>
     <div class="panel scroll"><table><thead><tr><th>${L("Firma","Company")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}<br><span class="note">${L("nasazeno / vlastní","deployed / owned")}</span></th>`).join("")}</tr></thead>
-      <tbody>${rows}</tbody></table><p class="note" style="margin-top:10px">${L("Tady můžeš zadat nasazení za firmu, která nemá vlastní zařízení. Hodnoty nad vlastní kapacitou se při výpočtu ořežou.","Here you can enter deployment for a company without its own device. Values above owned capacity are capped in the calculation.")}</p></div>`;
+      <tbody>${rows}</tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="fillAll" data-r="${r}">${L("Vyplnit vše","Fill in all")}</button>
+      <span class="note">${L("Firmám, které ještě neodeslaly, nasadí všechny jejich zdroje. Odeslaná nasazení nemění.","Deploys all sources for companies that have not submitted yet. Submitted deployments stay unchanged.")}</span></div>
+      <p class="note" style="margin-top:10px">${L("Tady můžeš zadat nasazení za firmu, která nemá vlastní zařízení. Hodnoty nad vlastní kapacitou se při výpočtu ořežou.","Here you can enter deployment for a company without its own device. Values above owned capacity are capped in the calculation.")}</p></div>`;
   }
   h+=`<div class="row"><button class="btn" data-act="close" data-r="${r}" ${S.actuals&&S.frozen&&!c.editWindow?"":"disabled"}>${L("Uzavřít trh","Close the market")}</button></div>`;
   return h;
@@ -954,6 +957,12 @@ async function act(a,el){
   else if(a==="timerStart"){await saveCfg({roundEndsAt:Date.now()+(c.timerSec||120)*1000})}
   else if(a==="timerAdd"){await saveCfg({roundEndsAt:Math.max(Date.now(),c.roundEndsAt||0)+30000})}
   else if(a==="timerStop"){await saveCfg({roundEndsAt:null})}
+  else if(a==="fillAll"){
+    const r=+el.dataset.r, todo=c.teams.slice(0,c.nTeams).map((_,i)=>i).filter(i=>!alloc(r,i));
+    todo.forEach(i=>TECHS.forEach((_,k)=>delete S.drafts[`a-${r}-${i}-${k}`]));
+    await Promise.all(todo.map(i=>writeTeam(i,{alloc:{[r]:basePort(i).map(x=>Math.max(0,num(x)))}})));
+    toast(todo.length?L(`Vyplněno ${todo.length} firmám.`,`Filled in for ${todo.length} companies.`):L("Všechny firmy už odeslaly.","All companies have already submitted."));
+  }
   else if(a==="simRun"){simRun()}
   else if(a==="simHide"){S.sim=null; render()}
   else if(a==="toggleInputs"){S.showInputs=!S.showInputs; render()}

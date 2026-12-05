@@ -672,10 +672,10 @@ function meritChart(res){
   order.forEach(t=>{
     const sup=res.supply[t]; if(sup<=0) return;
     const dis=res.dispatch[t], pl=Number(res.priceLevels[t]);
-    const x0=X(cum), xd=X(cum+dis), x1=X(cum+sup);
-    if(dis>0) s+=`<rect class="blk" x="${x0}" y="${Y(pl)}" width="${Math.max(0,xd-x0)}" height="${Y(0)-Y(pl)}" fill="var(${TECHS[t].color})"><title>${TECHS[t].name}: ${L("vyrobeno","produced")} ${fmt(dis,1)} ${L("z","of")} ${fmt(sup,1)}</title></rect>`;
-    if(sup-dis>1e-6) s+=`<rect class="blk" x="${xd}" y="${Y(pl)}" width="${Math.max(0,x1-xd)}" height="${Y(0)-Y(pl)}" fill="var(${TECHS[t].color})" opacity=".28"><title>${TECHS[t].name}: ${L("nevyrobeno","not produced")} ${fmt(sup-dis,1)}</title></rect>`;
-    if(x1-x0>TECHS[t].name.length*7+12) s+=`<text x="${(x0+x1)/2}" y="${Y(pl)-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${TECHS[t].name}</text>`;
+    const x0=X(cum), xd=X(cum+dis), x1=X(cum+sup), yt=Math.min(Y(pl),Y(0)-10); // sources bidding 0 still get a visible strip
+    if(dis>0) s+=`<rect class="blk" x="${x0}" y="${yt}" width="${Math.max(0,xd-x0)}" height="${Y(0)-yt}" fill="var(${TECHS[t].color})"><title>${TECHS[t].name}: ${L("vyrobeno","produced")} ${fmt(dis,1)} ${L("z","of")} ${fmt(sup,1)}</title></rect>`;
+    if(sup-dis>1e-6) s+=`<rect class="blk" x="${xd}" y="${yt}" width="${Math.max(0,x1-xd)}" height="${Y(0)-yt}" fill="var(${TECHS[t].color})" opacity=".28"><title>${TECHS[t].name}: ${L("nevyrobeno","not produced")} ${fmt(sup-dis,1)}</title></rect>`;
+    if(x1-x0>TECHS[t].name.length*7+12) s+=`<text x="${(x0+x1)/2}" y="${yt-6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${TECHS[t].name}</text>`;
     cum+=sup;
   });
   if(res.shortage){

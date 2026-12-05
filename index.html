@@ -483,7 +483,7 @@ function rulesHTML(){
   </tbody></table></div>`;
   if(LANG==="en") return `<h2 style="margin-top:0">Rules of the game</h2>
   <p>You run an energy company. The company with the highest <b>total profit</b> after ${c.rounds.length} rounds wins.</p>
-  <p><b>Name your company.</b> Before buying, give your energy company a name, so it is not just "Team 1". Everyone will see it on the screen and in the standings.</p>
+  <p><b>Name your company.</b> Before buying, choose a name for your energy company that describes you or that you are happy with. Anything is better than "Team".</p>
   <p><b>Buying plants.</b> At the start you buy a portfolio with a budget of ${fmt(c.budget)}. You play the whole game with it; after round ${RN(c.editAfter-1)} you may make only small changes worth at most ${fmt(c.editLimit)}. Unspent budget does not count towards profit.</p>
   <p><b>A round.</b> Each round is one hour in a given month and time of day. You see the expected demand of the whole market (between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds, with ${c.nTeams} companies on the market) and the weather forecast. You have ${fmtTime(c.timerSec||120)} to decide how many plants to deploy.</p>
   <p><b>Weather.</b> Nuclear, coal and gas produce their full deployed capacity. Renewables produce only a share depending on the weather: 10 units of solar PV at 20% sun produce 2 units. The forecast may differ from reality. Across rounds the forecast for solar PV ranges between ${rng(0)}, onshore wind between ${rng(1)} and offshore wind between ${rng(2)}.</p>
@@ -493,7 +493,7 @@ function rulesHTML(){
   <p style="margin-top:10px"><b>Special events.</b> Something happens in some rounds. Some events are announced in advance, others only become known after gate closure.</p>`;
   return `<h2 style="margin-top:0">Pravidla hry</h2>
   <p>Jste energetická firma. Vyhrává ta, která má po ${c.rounds.length} kolech nejvyšší <b>celkový zisk</b>.</p>
-  <p><b>Název firmy.</b> Než začnete nakupovat, zvolte si název své energetické firmy, ať nejste jen „Tým 1“. Uvidí ho všichni na plátně i v pořadí.</p>
+  <p><b>Název firmy.</b> Než začnete nakupovat, zvolte si název své energetické firmy, který vás bude vystihovat anebo s ním budete spokojeni. Všechno je lepší než „Tým“.</p>
   <p><b>Nákup elektráren.</b> Na začátku nakoupíte portfolio za rozpočet ${fmt(c.budget)}. S tím hrajete celou hru, po kole ${RN(c.editAfter-1)} smíte jen drobné úpravy v hodnotě nejvýše ${fmt(c.editLimit)}. Nevyužitý rozpočet se do zisku nepočítá.</p>
   <p><b>Kolo.</b> Každé kolo je jedna hodina v určitém měsíci a části dne. Uvidíte očekávanou poptávku celého trhu (v kolech ${fmt(dmin,0)} až ${fmt(dmax,0)}, na trhu je ${c.nTeams} firem) a předpověď počasí. Máte ${fmtTime(c.timerSec||120)} na rozhodnutí, kolik elektráren nasadíte.</p>
   <p><b>Počasí.</b> Jádro, uhlí a plyn vyrobí celou nasazenou kapacitu. OZE vyrobí jen část podle počasí: 10 jednotek FVE při slunci 20 % vyrobí 2 jednotky. Předpověď se od skutečnosti může lišit. Podle předpovědí se v kolech pohybuje FVE mezi ${rng(0)}, vítr na pevnině mezi ${rng(1)} a vítr na moři mezi ${rng(2)}.</p>

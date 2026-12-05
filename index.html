@@ -667,7 +667,24 @@ function viewResults(){
   return h+`<div class="grid2"><div class="panel"><h2 style="margin-top:0">${L("Cena v jednotlivých kolech","Price per round")}</h2>${priceHistory()}</div>
   <div class="panel scroll"><h2 style="margin-top:0">${L("Zisk po kolech","Profit per round")}</h2><table><thead><tr><th>${L("Firma","Company")}</th>${closedR.map(r=>`<th>${RN(r)}</th>`).join("")}</tr></thead><tbody>
   ${c.teams.slice(0,n).map((_,i)=>`<tr><td class="name">${esc(teamName(i))}</td>${closedR.map(r=>{const p=c.results[r].team[i]?.profit??0;return `<td class="${p<0?"warn":""}">${fmt(p,1)}</td>`}).join("")}</tr>`).join("")}
-  </tbody></table></div></div>`;
+  </tbody></table></div></div>${techHistory(closedR)}`;
+}
+// cumulative energy sold and profit per technology over the revealed rounds
+function techHistory(rounds){
+  const c=S.cfg, en=[], pr=[], rev=Array(NTECH).fill(0), e=Array(NTECH).fill(0), p=Array(NTECH).fill(0);
+  rounds.forEach(r=>{const res=c.results[r], op=roundParams(c,r).op;
+    TECHS.forEach((_,t)=>{const sold=num(res.dispatch[t]), lf=num(res.lf?.[t]), units=lf>0?num(res.supply[t])/lf:0, rv=sold*num(res.price);
+      e[t]+=sold; rev[t]+=rv; p[t]+=rv-units*op[t]});
+    en.push(e.slice()); pr.push(p.slice())});
+  const sum=a=>a.reduce((x,y)=>x+y,0), last=k=>k[k.length-1];
+  const table=(cum,dec,extra)=>`<div class="scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th>${rounds.map(r=>`<th>${L("po","after")} ${RN(r)}</th>`).join("")}<th>${L("Podíl","Share")}</th>${extra?`<th>${extra.h}</th>`:""}</tr></thead><tbody>
+    ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td>${cum.map(row=>`<td class="${row[k]<0?"warn":""}">${fmt(row[k],1)}</td>`).join("")}
+      <td>${sum(last(cum))>0?fmt(last(cum)[k]/sum(last(cum))*100,0)+" %":"–"}</td>${extra?`<td>${fmt(extra.v[k],1)}</td>`:""}</tr>`).join("")}
+    </tbody><tfoot><tr><td>${L("Celkem","Total")}</td>${cum.map(row=>`<td>${fmt(sum(row),1)}</td>`).join("")}<td></td>${extra?`<td>${fmt(sum(extra.v),1)}</td>`:""}</tr></tfoot></table></div>`;
+  return `<div class="panel"><h2 style="margin-top:0">${L("Dodaná elektřina podle technologií, kumulovaně","Electricity delivered by technology, cumulative")}</h2>${table(en,1)}
+    <p class="note">${L("Prodaná výroba všech firem dohromady, sčítaná kolo po kole.","Electricity sold by all companies together, added up round by round.")}</p>
+    <h2>${L("Zisk podle technologií, kumulovaně","Profit by technology, cumulative")}</h2>${table(pr,1,{h:L("Tržby celkem","Total revenue"),v:rev})}
+    <p class="note">${L("Zisk = tržby (cena × prodaná elektřina) minus provozní náklady nasazených elektráren, za všechny firmy dohromady. Investice nejsou odečtené.","Profit = revenue (price × electricity sold) minus operating costs of deployed plants, all companies together. Investments are not deducted.")}</p></div>`;
 }
 function priceHistory(){
   const c=S.cfg, W=420,H=200,ML=30,B=26,T=14;

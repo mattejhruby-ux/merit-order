@@ -105,7 +105,8 @@ které hra používá, proto se stav ukládá jako text.
      vylosuje třetinu až dvě třetiny všech jaderných bloků a každý tým vidí, kolik jich má v odstávce
      a kolik smí nasadit; „Vyplnit vše“ nasadí jen bloky v provozu,
    - kolo VII, *drahé povolenky*: ohlášené předem, uhlí má provozní náklad o 1,5 vyšší a nabízí za 4.
-6. **Výsledky** ukazují průběžné a konečné pořadí.
+6. **Výsledky** ukazují průběžné a konečné pořadí. Moderátor tam vidí i cenu a zisk týmů po kolech a dvě
+   tabulky po technologiích, sčítané kolo po kole: dodanou elektřinu a zisk (tržby minus provozní náklady).
 
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
 **Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení

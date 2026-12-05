@@ -103,10 +103,15 @@ které hra používá, proto se stav ukládá jako text.
    - kolo V, *vlna veder*: po uzávěrce se ukáže, že poptávka je o 20 % vyšší,
    - kolo VI, *plánovaná odstávka jádra* (letní výměna paliva): ohlášená předem; jakmile kolo začne, hra
      vylosuje třetinu až dvě třetiny všech jaderných bloků a každý tým vidí, kolik jich má v odstávce
-     a kolik smí nasadit; „Vyplnit vše“ nasadí jen bloky v provozu,
+     a kolik smí nasadit; víc jaderných bloků hráč ani moderátor nezadá (pole má strop a uložení ho
+     ořízne), dokud se nevylosuje, nejde nasadit žádný; „Vyplnit vše“ nasadí jen bloky v provozu,
    - kolo VII, *drahé povolenky*: ohlášené předem, uhlí má provozní náklad o 1,5 vyšší a nabízí za 4.
 6. **Výsledky** ukazují průběžné a konečné pořadí. Moderátor tam vidí i cenu a zisk týmů po kolech a dvě
    tabulky po technologiích, sčítané kolo po kole: dodanou elektřinu a zisk (tržby minus provozní náklady).
+7. **Na telefonu týmu** se po každém vyhodnoceném kole ukáže výsledek firmy (cena, prodej, tržba, náklady,
+   zisk), krátké vysvětlení (kdo určil cenu, nedostatek, odchylka počasí, co se neprodalo nebo co zbytečně
+   zůstalo nenasazené), tabulka po zdrojích, celkové pořadí, zisk po kolech, ceny v kolech a rozbalovací
+   přehled trhu podle technologií.
 
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
 **Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení

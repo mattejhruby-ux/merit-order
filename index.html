@@ -254,7 +254,7 @@ function authHTML(){
 function onDbError(e){ if(e&&e.code!=="revoked") toast(L("Data teď nejdou načíst (","Data cannot be loaded right now (")+(e.code||L("chyba","error"))+")."); }
 
 /* ---------- state ---------- */
-const S={cfg:null, cfgLoaded:false, actuals:null, frozen:null, entries:{}, mine:null, view:null, drafts:{}, team:null, role:"mod", lastAnimated:null};
+const S={sim:null, simOpts:{mode:"random",weather:"actual",strat:"mixed",games:500}, cfg:null, cfgLoaded:false, actuals:null, frozen:null, entries:{}, mine:null, view:null, drafts:{}, team:null, role:"mod", lastAnimated:null};
 const Z=()=>[0,0,0,0,0,0];
 // entries/<id>: {team, name, nameAt, port, portAt, basePort, alloc:{r:units}, allocAt:{r:ts}, at}
 // id "t-<i>" is written by the moderator; any other id is a team rep's own private document
@@ -774,6 +774,7 @@ function viewSettings(){
   <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="scaleDemand">${L(`Obnovit výchozí poptávku pro ${c.nTeams} týmů`,`Reset default demand for ${c.nTeams} teams`)}</button>
   <span class="note">${L(`Vrátí ruční úpravy poptávky na hodnoty z verze 2024 (${BASE_DEMAND.join(", ")} pro 4 týmy), přepočtené na aktuální počet týmů.`,`Resets manual demand edits to the 2024 values (${BASE_DEMAND.join(", ")} for 4 teams), scaled to the current number of teams.`)}</span></div>
   <p class="note">${L("Skutečné load factory vidí jen moderátor. Týmům se ukážou až po uzavření kola.","Only the moderator sees the actual load factors. Teams see them after the round closes.")}</p></div>
+  ${simSection()}
   <h2>${L("Odkazy","Links")}</h2><div class="panel">
   <p><b>${L("Odkaz pro moderátora","Moderator link")}</b> (${L("plný přístup, ten otevři na projektoru","full access, open it on the projector")}): <input type="text" readonly class="wide" style="max-width:520px" value="${esc(baseUrl()+"#moderator")}" onclick="this.select()"></p>
   <p><b>${L("Odkaz pro hráče","Player link")}</b> (${L("po otevření si hráč vybere tým a vidí jen svoje rozhraní","the player picks a team and sees only their own view")}): <input type="text" readonly class="wide" style="max-width:520px" value="${esc(baseUrl()+"#hrac")}" onclick="this.select()"></p>
@@ -785,8 +786,78 @@ function viewSettings(){
   <span class="note">${L("Nastavení zůstane. Smažou se názvy firem, nákupy, nasazení a výsledky.","Settings stay. Company names, purchases, deployments and results are deleted.")}</span></div>`;
 }
 
+/* ---------- scenario test on the settings page (moderator only, results are not stored) ---------- */
+function simSection(){
+  const o=S.simOpts, canGame=!!S.frozen?.units, mode=canGame?o.mode:"random";
+  const opt=(k,v,t,dis)=>`<option value="${v}" ${o[k]===v?"selected":""} ${dis?"disabled":""}>${t}</option>`;
+  return `<h2>${L("Test scénáře","Scenario test")}</h2><div class="panel">
+  <p class="note">${L("Odehraje stovky her s parametry z této stránky a ukáže, jak hra může dopadnout a jestli kola nestraní některé technologii. Nic neukládá a týmy výsledek nevidí. Po úpravě tabulky kol spusť test znovu.",
+    "Plays hundreds of games with the parameters on this page and shows how the game may turn out and whether the rounds favour a technology. Nothing is stored and teams do not see the result. Run it again after editing the rounds table.")}</p>
+  <div class="row">
+    <label>${L("Portfolia","Portfolios")} <select data-sim="mode">${opt("mode","random",L("náhodná (před nákupem)","random (before buying)"))}${opt("mode","game",L("skutečná portfolia týmů","the teams' actual portfolios"),!canGame)}</select></label>
+    <label>${L("Počasí","Weather")} <select data-sim="weather">${opt("weather","actual",L("skutečné z tabulky","actual from the table"),!S.actuals)}${opt("weather","random",L("náhodné kolem předpovědi","random around the forecast"))}</select></label>
+    <label>${L("Nasazení","Deployment")} <select data-sim="strat">${opt("strat","mixed",L("napůl plné, napůl rozumné","half full, half sensible"))}${opt("strat","full",L("vše, co mají","everything they have"))}${opt("strat","rational",L("jen co se podle předpovědi vyplatí","only what pays off by the forecast"))}</select></label>
+    <label>${L("Počet her","Games")} <input type="number" data-sim="games" min="50" max="5000" step="50" value="${o.games}" style="width:90px"></label>
+    <button class="btn" data-act="simRun">${L("Spustit test","Run test")}</button>
+    ${S.sim?`<button class="btn ghost" data-act="simHide">${L("Skrýt výsledek","Hide result")}</button>`:""}
+  </div>
+  ${canGame?"":`<p class="note">${L("Skutečná portfolia jdou otestovat, až uzavřeš nákup.","Actual portfolios can be tested once buying is closed.")}</p>`}
+  ${mode==="game"?`<p class="note warn">${L("Pozor: výsledek ukazuje, který tým nejspíš vyhraje. Nepromítej ho.","Careful: the result shows which team will probably win. Do not project it.")}</p>`:""}
+  ${S.sim?simHTML(S.sim):""}</div>`;
+}
+function simRun(){
+  const c=S.cfg, o=S.simOpts, n=c.nTeams, nR=c.rounds.length;
+  const game=o.mode==="game"&&S.frozen?.units;
+  let from=0, base=null;
+  if(game){
+    while(from<nR&&closed(from)) from++;
+    if(from>=nR){toast(L("Všechna kola jsou uzavřená, není co testovat.","All rounds are closed, nothing to test."));return}
+    base=Array.from({length:n},(_,i)=>{let s=0; for(let r=0;r<from;r++) s+=num(c.results[r]?.team?.[i]?.profit); return s});
+  }
+  const res=scenarioTest(c,S.actuals,{games:Math.max(50,Math.min(5000,Math.round(num(o.games))||500)),strat:o.strat,
+    weather:o.weather==="actual"&&S.actuals?"actual":"random",ports:game?S.frozen.units:null,from,base});
+  res.at=new Date(); res.opts=Object.assign({},o,{mode:game?"game":"random",weather:o.weather==="actual"&&S.actuals?"actual":"random"});
+  res.base=base; S.sim=res; render();
+}
+function simHTML(R){
+  const c=S.cfg, nR=c.rounds.length, pct=x=>fmt(x*100,0)+" %";
+  const vals=R.perB.filter(x=>x!=null), mean=vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.length);
+  const off=x=>x!=null&&mean>0&&Math.abs(x-mean)/mean>.25;
+  const verdict=(ok,txt)=>`<li class="${ok?"ok":"warn"}">${ok?"✓":"✗"} ${txt}</li>`;
+  const worst=R.ratios?R.ratios.reduce((m,x,t)=>x.ps>=.05&&x.ratio!=null&&x.ratio>m.r?{r:x.ratio,t}:m,{r:0,t:-1}):null;
+  const ws=R.opts.weather==="actual"?L("skutečné počasí","actual weather"):L("náhodné počasí","random weather");
+  const tm=R.at.toLocaleTimeString(LANG==="en"?"en-GB":"cs-CZ",{hour:"2-digit",minute:"2-digit"});
+  let h=`<p class="note" style="margin-top:12px">${L(`Výsledek z ${tm}: ${R.N} her, ${ws}, ${R.fixed?"skutečná portfolia":"náhodná portfolia"}${R.from?`, kola ${RN(R.from)} až ${RN(nR-1)}`:""}.`,
+    `Result from ${tm}: ${R.N} games, ${ws}, ${R.fixed?"actual portfolios":"random portfolios"}${R.from?`, rounds ${RN(R.from)} to ${RN(nR-1)}`:""}.`)}</p>
+  <ul style="margin:4px 0 10px;padding-left:20px">
+    ${verdict(R.avgShort<=1,L(`Nedostatek výroby v průměru v ${fmt(R.avgShort,1)} kolech na hru (cíl: nejvýš 1)`,`Supply shortage in ${fmt(R.avgShort,1)} rounds per game on average (target: at most 1)`))}
+    ${(()=>{const bad=TECHS.filter((_,t)=>off(R.perB[t])).map(t=>t.name).join(", ");
+      return verdict(!bad,bad?L(`Zisk na jednotku rozpočtu se od průměru liší o víc než 25 %: ${bad}`,`Profit per budget unit differs from the average by more than 25%: ${bad}`):L("Zisk na jednotku rozpočtu se u žádné technologie neliší od průměru o víc než 25 %","Profit per budget unit of no technology differs from the average by more than 25%"))})()}
+    ${worst?verdict(worst.r<=1.5,worst.t<0?L("Žádná technologie nevyhrává nepřiměřeně často","No technology wins disproportionately often"):L(`Nejčastěji vyhrává portfolio s převahou ${TECHS[worst.t].name}: ${fmt(worst.r,1)}× častěji, než odpovídá podílu (cíl: nejvýš 1,5×)`,`Portfolios dominated by ${TECHS[worst.t].name} win most often: ${fmt(worst.r,1)}× their share (target: at most 1.5×)`)):""}
+    ${R.leaderChange!=null?verdict(R.leaderChange>=.3,L(`Vedoucí tým po kole IV nakonec nevyhraje v ${pct(R.leaderChange)} her (cíl: aspoň 30 %)`,`The leader after round IV does not win in ${pct(R.leaderChange)} of games (target: at least 30%)`)):""}
+  </ul>`;
+  if(R.fixed){
+    const rows=R.teams.map((t,i)=>Object.assign({i},t)).sort((a,b)=>b.avg-a.avg);
+    h+=`<h3>${L("Jak to nejspíš dopadne","How it will probably end")}</h3><div class="scroll"><table><thead><tr><th>${L("Firma","Company")}</th>${R.from?`<th>${L("Zisk dosud","Profit so far")}</th>`:""}<th>${L("Očekávaný celkový zisk","Expected total profit")}</th><th>${L("Průměrné pořadí","Average rank")}</th><th>${L("Šance na výhru","Chance to win")}</th></tr></thead><tbody>
+    ${rows.map(t=>`<tr><td class="name">${esc(teamName(t.i))}</td>${R.from?`<td>${fmt(R.base[t.i],1)}</td>`:""}<td>${fmt(t.avg,1)}</td><td>${fmt(t.rank,1)}</td><td class="${t.win>.7?"warn":""}"><b>${pct(t.win)}</b></td></tr>`).join("")}</tbody></table></div>
+    <p class="note">${L("Šance nad 70 % je červeně: hra je skoro rozhodnutá. Pomůže upravit počasí, poptávku nebo událost v kolech, která se teprve budou hrát.","A chance above 70% is red: the game is nearly decided. Adjusting weather, demand or an event in the rounds still to be played helps.")}</p>`;
+  }
+  h+=`<h3>${L("Zisk technologií na jednotku rozpočtu po kolech","Technology profit per budget unit by round")}</h3>
+  <p class="note">${L("Kolik technologie v kole vydělala (tržby minus provozní náklady) na jednu jednotku investice. Jedno kolo smí přát jedné technologii, třeba polední slunce FVE. Rozhoduje součet za hru v posledním řádku: ve vyvážené hře jsou čísla podobná, červeně je odchylka od průměru přes 25 %.",
+    "What a technology earned in the round (revenue minus operating cost) per unit of investment. A single round may favour one technology, such as midday sun for solar. The game total in the last row decides: in a balanced game the numbers are similar; red marks a deviation of more than 25% from the average.")}</p>
+  <div class="scroll"><table><thead><tr><th>${L("Kolo","Round")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}</th>`).join("")}<th>${L("Průměrná cena","Average price")}</th><th>${L("Nedostatek","Shortage")}</th></tr></thead><tbody>
+  ${c.rounds.map((Rd,r)=>{if(r<R.from)return ""; const row=R.roundTech[r], mx=Math.max(...row.filter(x=>x!=null));
+    return `<tr><td>${roundTitle(r,Rd)}${Rd.event&&Rd.event!=="none"?` <span class="note">(${EVENTS[Rd.event]?.name||Rd.event})</span>`:""}</td>${row.map(v=>`<td>${v==null?"–":v===mx&&mx>0?`<b>${fmt(v)}</b>`:fmt(v)}</td>`).join("")}<td>${fmt(R.price[r].avg)}</td><td class="${R.price[r].short>.5?"warn":""}">${R.price[r].short?pct(R.price[r].short):""}</td></tr>`}).join("")}
+  </tbody><tfoot><tr><td>${R.from?L("Zbytek hry","Rest of the game"):L("Celá hra","Whole game")}</td>${R.perB.map(v=>`<td class="${off(v)?"warn":""}">${v==null?"–":fmt(v)}</td>`).join("")}<td></td><td>${fmt(R.avgShort,1)} ${L("kola","rounds")}</td></tr></tfoot></table></div>`;
+  if(R.ratios) h+=`<h3>${L("Vítězové podle převažující technologie","Winners by dominant technology")}</h3><div class="scroll"><table><thead><tr><th>${L("Převažuje","Dominant")}</th><th>${L("Podíl portfolií","Share of portfolios")}</th><th>${L("Podíl výher","Share of wins")}</th><th>${L("Poměr","Ratio")}</th></tr></thead><tbody>
+    ${R.ratios.map((x,t)=>`<tr><td><i class="sw" style="background:var(${TECHS[t].color})"></i>${TECHS[t].name}</td><td>${pct(x.ps)}</td><td>${pct(x.ws)}</td><td class="${x.ratio!=null&&x.ratio>1.5&&x.ps>=.05?"warn":""}">${x.ratio==null?"–":fmt(x.ratio,2)+"×"}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">${L("Převažující technologie je ta, do které portfolio investovalo nejvíc. Poměr 1× znamená, že vyhrává tak často, jak často se vyskytuje.","The dominant technology is the one the portfolio invested most in. A ratio of 1× means it wins as often as it occurs.")}</p>`;
+  return h;
+}
+
 /* ---------- events ---------- */
 function bind(){
+  app.querySelectorAll("[data-sim]").forEach(el=>el.addEventListener("change",()=>{S.simOpts[el.dataset.sim]=el.value}));
   app.querySelectorAll("[data-in]").forEach(el=>{
     el.addEventListener("input",()=>{S.drafts[el.id]=el.value; if(["port","tport"].includes(el.dataset.in))softRender()});
     el.addEventListener("change",()=>onChange(el));
@@ -882,6 +953,8 @@ async function act(a,el){
   else if(a==="timerStart"){await saveCfg({roundEndsAt:Date.now()+(c.timerSec||120)*1000})}
   else if(a==="timerAdd"){await saveCfg({roundEndsAt:Math.max(Date.now(),c.roundEndsAt||0)+30000})}
   else if(a==="timerStop"){await saveCfg({roundEndsAt:null})}
+  else if(a==="simRun"){simRun()}
+  else if(a==="simHide"){S.sim=null; render()}
   else if(a==="toggleInputs"){S.showInputs=!S.showInputs; render()}
   else if(a==="exitPlayer"){S.player=false;S.playerTeam=null;try{sessionStorage.removeItem("mo-player");sessionStorage.removeItem("mo-pteam")}catch(e){}; location.hash=""; render()}
   else if(a==="reopen"){

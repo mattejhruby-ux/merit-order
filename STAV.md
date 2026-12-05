@@ -6,6 +6,10 @@ Návrh kalibrace zapsaný do výchozích parametrů hry (`engine.js`) a do pravi
 proč OZE nabízí za 0. Platí pro **nově založenou hru**; rozehraná hra si drží svoje nastavení.
 Otevřené body beze změny: provozní náklad plynu, nedostatek 1,3 kola u náhodných portfolií.
 
+Tester zabudovaný do hry: záložka Nastavení, oddíl „Test scénáře“. Režim náhodných portfolií (před
+nákupem) a skutečných portfolií týmů (po nákupu, dohraje zbývající kola a ukáže šance na výhru).
+Simulační kód (`simulate`, `scenarioTest`, `randomPortfolio`) je teď v `engine.js`, samostatný tester ho sdílí.
+
 ## 3. 12. 2026
 
 ### Návrh kalibrace (v testeru tlačítko „Návrh kalibrace 12/2026“)

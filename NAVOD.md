@@ -117,8 +117,19 @@ Výpočet trhu (merit order, ceny, odstávky) je v souboru `engine.js`, který p
 Výchozí parametry nové hry jsou tam ve funkcích `defaultConfig` (ceny, rozpočet, kola, předpovědi)
 a `defaultActuals` (skutečné počasí). Během hry je moderátor mění na záložce Nastavení.
 
-**Tester scénářů:** `https://mattejhruby-ux.github.io/merit-order/tester.html`. Počítá stejným
-kódem jako hra, nic neukládá a do hry nezasahuje. Umí:
+**Test scénáře ve hře:** záložka **Nastavení**, oddíl „Test scénáře“ pod tabulkou kol. Odehraje
+stovky her s tím, co je právě nastavené (počet týmů, ceny, kola, skutečné počasí), nic neukládá
+a týmy ho nevidí. Dva režimy:
+- *náhodná portfolia*: před nákupem, když znáte jen počet týmů. Ukáže, jestli hra některé technologii
+  nestraní: zisk technologií na jednotku rozpočtu po kolech i za celou hru, kolik kol skončí
+  nedostatkem a jak často vyhrává portfolio s převahou které technologie,
+- *skutečná portfolia týmů*: po uzavření nákupu. Uzavřená kola bere ze skutečných výsledků, zbytek
+  přehraje a ukáže očekávaný zisk a šanci na výhru každého týmu. Tohle nepromítat.
+Postup ladění: spustit test, v tabulce po kolech najít kolo, kde technologie vydělává nepřiměřeně,
+upravit v tabulce předpověď, skutečné počasí, poptávku nebo událost a test spustit znovu.
+
+**Samostatný tester scénářů:** `https://mattejhruby-ux.github.io/merit-order/tester.html`, dílna
+na hlubší rozbory mimo hru. Počítá stejným kódem jako hra, nic neukládá a do hry nezasahuje. Umí:
 - nastavit parametry (technologie, kola, poptávka, předpovědi, skutečné počasí, nejistota počasí)
   a uložit si je jako JSON,
 - přehrát jednu hru se zadanými portfolii (předvolby, např. „hra s kolegou“) a strategií nasazení,

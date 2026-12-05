@@ -98,3 +98,93 @@ function drawOutage(ports, allocs, n, rng){
   units.slice(0,k).forEach(u=>{hit[u.i]++; if(u.dep) dep[u.i]++});
   return {hit,dep,inst,total:I};
 }
+
+/* ---------- simulation (shared by the tester and the game's settings page) ---------- */
+const WEATHER_SIGMA=[.08,.12,.10]; // spread of actual load factors around the forecast in random-weather mode
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const argmax=a=>a.reduce((b,x,i)=>x>a[b]?i:b,0);
+const dominant=(p,cfg)=>argmax(p.map((u,t)=>num(u)*num(cfg.invest[t])));
+
+// random portfolio spending the whole budget; about a third of technologies is skipped
+function randomPortfolio(cfg,rng){
+  const inv=cfg.invest.map(Number), u=Array(NTECH).fill(0); let left=num(cfg.budget);
+  const w=inv.map(()=>rng()<0.35?0:-Math.log(1-rng()));
+  if(w.every(x=>x===0)) w[Math.floor(rng()*NTECH)]=1;
+  const pick=(ok,wt)=>{let s=ok.reduce((a,t)=>a+wt[t],0), x=rng()*s; for(const t of ok){x-=wt[t]; if(x<=0)return t} return ok[ok.length-1]};
+  for(;;){const ok=[0,1,2,3,4,5].filter(t=>w[t]>0&&inv[t]>0&&inv[t]<=left+1e-9); if(!ok.length)break; const t=pick(ok,w); u[t]++; left-=inv[t]}
+  for(;;){const ok=[0,1,2,3,4,5].filter(t=>inv[t]>0&&inv[t]<=left+1e-9); if(!ok.length)break; const t=ok[Math.floor(rng()*ok.length)]; u[t]++; left-=inv[t]}
+  return u;
+}
+// mode: actual = moderator's actual weather, forecast = forecast, random = forecast plus gaussian noise
+function weatherFor(R,actual,mode,sigma,rng){
+  if(mode==="actual"&&actual) return actual.map(num);
+  if(mode!=="random") return R.forecast.map(num);
+  sigma=sigma||WEATHER_SIGMA;
+  return R.forecast.map((f,k)=>{f=num(f); if(k===0&&f===0) return 0; return Math.round(Math.min(1,Math.max(0,f+gauss(rng)*sigma[k]))*100)/100});
+}
+// price the teams expect from the forecast, assuming full deployment (post events are unknown to them)
+function forecastPrice(c,r,ports){
+  const R=c.rounds[r], ev=R.event||"none";
+  const cf=EVENT_TIMING[ev]==="post"?Object.assign({},c,{rounds:c.rounds.map((x,k)=>k===r?Object.assign({},x,{event:"none"}):x)}):c;
+  return clearRound(cf,r,R.forecast.map(num),ports,ports,null).price;
+}
+// strats per team: full = deploy everything, rational = deploy only sources bidding at or below the forecast price
+// opts: weather, events, sigma, from (first simulated round), base (team totals before round `from`)
+function simulate(cfg,actuals,ports,strats,opts,rng){
+  const n=cfg.nTeams, c=opts.events===false?Object.assign({},cfg,{rounds:cfg.rounds.map(R=>Object.assign({},R,{event:"none"}))}):cfg;
+  const tot=opts.base?opts.base.slice():Array(n).fill(0), cum=[], rounds=[], techProfit=Array(NTECH).fill(0), techRev=Array(NTECH).fill(0), roundTech=[];
+  for(let r=opts.from||0;r<c.rounds.length;r++){
+    const R=c.rounds[r], lf=weatherFor(R,actuals?.lf?.[r],opts.weather,opts.sigma,rng);
+    let fp=null; const ante=roundParams(c,r,true);
+    const allocs=ports.map((p,i)=>{
+      if(strats[i]!=="rational") return p.slice();
+      if(fp==null) fp=forecastPrice(c,r,ports);
+      return p.map((u,t)=>ante.price[t]<=fp+1e-9?u:0);
+    });
+    const outage=R.event==="nuclear"?drawOutage(ports,allocs,n,rng):null;
+    const res=clearRound(c,r,lf,allocs,ports,outage), P=roundParams(c,r), rt=Array(NTECH).fill(0);
+    for(let t=0;t<NTECH;t++){
+      let units=0; for(let i=0;i<n;i++){let u=Math.max(0,Math.min(num(allocs[i][t]),num(ports[i][t]))); if(t===3&&outage)u=Math.max(0,u-(outage.dep[i]||0)); units+=u}
+      const rev=res.dispatch[t]*res.price; techRev[t]+=rev; rt[t]=rev-units*P.op[t]; techProfit[t]+=rt[t];
+    }
+    res.team.forEach((x,i)=>tot[i]+=x.profit); cum[r]=tot.slice(); roundTech[r]=rt;
+    rounds[r]={res,lf,allocs,fp};
+  }
+  const techInv=[0,1,2,3,4,5].map(t=>ports.reduce((s,p)=>s+num(p[t])*num(cfg.invest[t]),0));
+  return {rounds,tot,cum,techProfit,techRev,techInv,roundTech};
+}
+
+// many games at once. opts: games, strat (full|rational|mixed), weather, seed,
+// ports (fixed team portfolios; random portfolios when missing), from, base (as in simulate)
+function scenarioTest(cfg,actuals,opts){
+  const n=cfg.nTeams, nR=cfg.rounds.length, from=opts.from||0, N=Math.max(1,opts.games||300);
+  const rng=mulberry32(opts.seed!=null?opts.seed:Date.now()%1e9), fixed=!!opts.ports;
+  const techP=Array(NTECH).fill(0), techI=Array(NTECH).fill(0), roundTech=cfg.rounds.map(()=>Array(NTECH).fill(0));
+  const price=cfg.rounds.map(()=>({sum:0,short:0,dist:{}})), shortHist=Array(nR+1).fill(0);
+  const domAll=Array(NTECH).fill(0), domWin=Array(NTECH).fill(0), wins=Array(n).fill(0), totSum=Array(n).fill(0), rankSum=Array(n).fill(0);
+  let changes=0;
+  for(let g=0;g<N;g++){
+    const ports=fixed?opts.ports:Array.from({length:n},()=>randomPortfolio(cfg,rng));
+    const strats=ports.map(()=>opts.strat==="mixed"?(rng()<.5?"full":"rational"):(opts.strat||"full"));
+    const sim=simulate(cfg,actuals,ports,strats,{weather:opts.weather,sigma:opts.sigma,from,base:opts.base},rng);
+    let ns=0;
+    for(let r=from;r<nR;r++){const x=sim.rounds[r].res; if(x.shortage){ns++;price[r].short++} price[r].sum+=x.price;
+      const k=x.shortage?"short":String(x.price); price[r].dist[k]=(price[r].dist[k]||0)+1;
+      for(let t=0;t<NTECH;t++) roundTech[r][t]+=sim.roundTech[r][t];}
+    shortHist[ns]++;
+    for(let t=0;t<NTECH;t++){techP[t]+=sim.techProfit[t];techI[t]+=sim.techInv[t]}
+    const w=argmax(sim.tot); wins[w]++;
+    sim.tot.forEach((v,i)=>{totSum[i]+=v; rankSum[i]+=1+sim.tot.filter(x=>x>v).length});
+    if(!fixed){ports.forEach(p=>domAll[dominant(p,cfg)]++); domWin[dominant(ports[w],cfg)]++}
+    if(from===0&&nR>4&&argmax(sim.cum[3])!==w) changes++;
+  }
+  const perB=techP.map((p,t)=>techI[t]>0?p/techI[t]:null);
+  return {N,n,from,fixed,perB,
+    roundTech:roundTech.map(row=>row.map((p,t)=>techI[t]>0?p/techI[t]:null)),
+    price:price.map(p=>({avg:p.sum/N,short:p.short/N,dist:p.dist})),
+    avgShort:shortHist.reduce((s,h,k)=>s+h*k,0)/N, shortHist,
+    leaderChange:from===0&&nR>4?changes/N:null,
+    ratios:fixed?null:domAll.map((a,t)=>{const ps=a/(N*n), ws=domWin[t]/N; return {ps,ws,ratio:ps>0?ws/ps:null}}),
+    teams:Array.from({length:n},(_,i)=>({win:wins[i]/N,avg:totSum[i]/N,rank:rankSum[i]/N}))};
+}

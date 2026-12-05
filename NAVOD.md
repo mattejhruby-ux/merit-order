@@ -115,9 +115,8 @@ které hra používá, proto se stav ukládá jako text.
 
 **Cena při nedostatku (výchozí 5).** Když všechny nasazené elektrárny dohromady na poptávku nestačí, cenu
 neurčí žádná elektrárna, protože běží všechny. Cenu určí strana spotřeby: v hodině nedostatku cena vyskočí
-na úroveň, za kterou velcí odběratelé omezí spotřebu, a provozovatel soustavy nasadí drahé rezervy. Na
-skutečné burze to jsou cenové špičky až k technickému stropu a právě ony zaplatí elektrárny, které běží jen
-pár hodin v roce. Ve hře dostanou cenu nedostatku všichni, kdo v kole vyrábějí, a prodá se všechno. Hráči
+na úroveň, za kterou velcí odběratelé omezí spotřebu, a provozovatel soustavy nasadí drahé rezervy. Stejně
+na skutečné burze v hodinách nedostatku cena prudce roste. Ve hře dostanou cenu nedostatku všichni, kdo v kole vyrábějí, a prodá se všechno. Hráči
 to mají vysvětlené v pravidlech, moderátor u pole v Nastavení.
 
 Proč 5: původní 3 se rovnaly nabídce plynu, takže nedostatek nic nepřidal a plyn i uhlí byly ztrátové.

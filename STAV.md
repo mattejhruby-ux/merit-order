@@ -1,5 +1,25 @@
 # Stav projektu
 
+## Finální verze 1.0 (5. 12. 2026) — zakonzervováno
+
+Hra je odehraná naostro a uzavřená jako verze 1.0, v gitu označená tagem `v1.0`. Další úpravy zatím nejsou
+v plánu; když se k hře vrátíme, začni tady.
+
+Výchozí kalibrace verze 1.0:
+- rozpočet 40, investice FVE 1 · onshore 2 · offshore 3 · jádro 7 · uhlí 5 · plyn 4,
+- provozní náklad 0 · 0 · 0 · 0,2 · 1 · 1, nabídková cena 0 · 0 · 0 · 2 · 2,5 · 3, cena při nedostatku 5,
+- load factory OZE v průměru 8 kol: FVE ~1300 h, onshore ~2000 h, offshore ~3300 h,
+- poptávka pro 4 týmy 25, 23, 21, 15, 20, 21, 23, 25 (přepočítá se na počet týmů),
+- události: II neplánovaná odstávka jádra, V vlna veder, VI plánovaná odstávka jádra, VII drahé povolenky.
+
+Otevřené body pro případné pokračování:
+- plyn je nejslabší (asi 2,1 na jednotku rozpočtu); k diskusi varianta nedostatek 4 + provoz uhlí a plynu 0,5,
+- FVE a offshore vycházejí nejvýhodněji (3,4–3,7),
+- chybí zámek proti dvěma současně otevřeným moderátorům.
+
+Návrat k této verzi: `git checkout v1.0` (jen pro prohlédnutí) nebo nová větev `git switch -c oprava v1.0`.
+Podrobná historie kalibrace je níže a na konci souboru.
+
 ## 5. 12. 2026 (noc) — odstávky jádra
 
 - Neplánovaná odstávka (kolo II, po uzávěrce): náhodně 50–80 % všech instalovaných jaderných bloků

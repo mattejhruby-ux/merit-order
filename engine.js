@@ -4,7 +4,7 @@
    Technology order everywhere: 0 solar, 1 onshore wind, 2 offshore wind, 3 nuclear, 4 coal, 5 gas. */
 
 const NTECH = 6;
-const BASE_DEMAND = [25,23,20,15,19,21,23,25];              // demand per round for 4 teams
+const BASE_DEMAND = [25,23,21,15,20,21,23,25];              // demand per round for 4 teams
 const DEFAULT_EVENTS = {1:"nuclear",4:"heat",5:"planned",6:"co2"};
 // share of all installed nuclear units taken offline: unplanned outage (after gate closure), planned summer refuelling (announced)
 const NUCLEAR_OUTAGE = {nuclear:[0.5,0.8], planned:[1/3,2/3]};
@@ -19,8 +19,8 @@ function defaultConfig(n){
   n = n || 4;
   const months=["Leden","Březen","Květen","Červen","Červenec","Srpen","Říjen","Prosinec"];
   const parts=["večer","ráno","odpoledne","noc","poledne","ráno","večer","ráno"];
-  // load factors averaged over the 8 rounds match a typical CZ/DE year: solar ~1050 h, onshore ~2000 h, offshore ~3300 h
-  const fs=[0,.08,.32,0,.42,.12,0,.02], fon=[.35,.27,.16,.22,.1,.13,.27,.34], fof=[.55,.42,.28,.37,.18,.23,.45,.55];
+  // load factors averaged over the 8 rounds: solar ~1300 h (a bit above a typical CZ year of ~1050 h), onshore ~2000 h, offshore ~3300 h
+  const fs=[0,.1,.4,0,.52,.15,0,.02], fon=[.35,.27,.16,.22,.1,.13,.27,.34], fof=[.55,.42,.28,.37,.18,.23,.45,.55];
   return {
     title:"Merit order", nTeams:n, budget:40, shortagePrice:7, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
@@ -32,7 +32,7 @@ function defaultConfig(n){
   };
 }
 function defaultActuals(){
-  const as=[0,.06,.3,0,.48,.1,0,.02], aon=[.4,.2,.18,.27,.05,.09,.33,.3], aof=[.6,.36,.31,.42,.14,.19,.5,.49];
+  const as=[0,.07,.37,0,.6,.12,0,.02], aon=[.4,.2,.18,.27,.05,.09,.33,.3], aof=[.6,.36,.31,.42,.14,.19,.5,.49];
   return {lf:as.map((_,i)=>[as[i],aon[i],aof[i]])};
 }
 

@@ -147,3 +147,17 @@ hráčská stránka připojí k Firebase. Moderátor podle prvních zkoušek fun
 Další kroky:
 1. Vyzkoušet celou hru naostro: moderátor na počítači a několik telefonů jako týmy.
 2. Kalibrace parametrů: aby nevyhrávala jedna technologie a cena nestála pořád na 3.
+
+## 5. 12. 2026 — FVE ~1300 h
+
+Na přání zvýšen výchozí load factor FVE z ~1050 h na ~1300 h (předpověď 15 %, skutečnost 15 %), vítr beze změny.
+Poptávka pro 4 týmy v kolech III a V o 1 vyšší (25, 23, 21, 15, 20, 21, 23, 25).
+Test scénáře (400 her, náhodná portfolia, zisk na jednotku rozpočtu FVE / onshore / offshore / jádro / uhlí / plyn):
+
+| týmy | před | po |
+|---|---|---|
+| 4 | 3,0 / 3,5 / 3,8 / 3,3 / 3,0 / 2,3 | 3,5 / 3,5 / 3,8 / 3,3 / 3,0 / 2,2 |
+| 6 | 3,1 / 3,4 / 3,7 / 3,2 / 3,0 / 2,3 | 3,7 / 3,3 / 3,6 / 3,2 / 2,9 / 2,2 |
+| 12 | 3,1 / 3,3 / 3,6 / 3,1 / 2,9 / 2,3 | 3,7 / 3,2 / 3,5 / 3,1 / 2,9 / 2,2 |
+
+Nedostatek výroby za hru (6 týmů): 1,24 → 1,13 kola.

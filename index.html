@@ -172,8 +172,13 @@ const TECHS = [
 const RN=i=>L(ROMAN_CS[i],ROMAN_CS[i].slice(0,-1));
 const MONTHS_EN={"Leden":"January","Únor":"February","Březen":"March","Duben":"April","Květen":"May","Červen":"June","Červenec":"July","Srpen":"August","Září":"September","Říjen":"October","Listopad":"November","Prosinec":"December"};
 const PARTS_EN={"poledne":"noon","ráno":"morning","odpoledne":"afternoon","noc":"night","večer":"evening","dopoledne":"late morning"};
-const tMonth=m=>LANG==="en"?(MONTHS_EN[m]||m):m, tPart=p=>LANG==="en"?(PARTS_EN[p]||p):p;
-const roundTitle=(r,R)=>L(`${RN(r)} kolo: ${esc(R.month)}, ${esc(R.part)}`,`Round ${RN(r)}: ${esc(tMonth(R.month))}, ${esc(tPart(R.part))}`);
+// month and time-of-day labels are translated both ways, whichever language they were typed in
+const lcMap=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k.toLowerCase(),v]));
+const MONTHS_TO_EN=lcMap(MONTHS_EN), MONTHS_TO_CS=lcMap(Object.fromEntries(Object.entries(MONTHS_EN).map(([k,v])=>[v,k])));
+const PARTS_TO_EN=lcMap(PARTS_EN), PARTS_TO_CS=Object.assign(lcMap(Object.fromEntries(Object.entries(PARTS_EN).map(([k,v])=>[v,k]))),{midday:"poledne"});
+const trLabel=(x,toEn,toCs)=>{const k=String(x??"").trim().toLowerCase(); return (LANG==="en"?toEn[k]:toCs[k])||x};
+const tMonth=m=>{const t=trLabel(m,MONTHS_TO_EN,MONTHS_TO_CS); return t&&t[0].toUpperCase()+t.slice(1)}, tPart=p=>{const t=trLabel(p,PARTS_TO_EN,PARTS_TO_CS); return t===p?t:String(t).toLowerCase()};
+const roundTitle=(r,R)=>L(`${RN(r)} kolo: ${esc(tMonth(R.month))}, ${esc(tPart(R.part))}`,`Round ${RN(r)}: ${esc(tMonth(R.month))}, ${esc(tPart(R.part))}`);
 const ROMAN_CS = ["I.","II.","III.","IV.","V.","VI.","VII.","VIII.","IX.","X.","XI.","XII."];
 // market engine (defaultConfig, roundParams, clearRound, drawOutage, ...) lives in engine.js
 function baseUrl(){return location.href.split("#")[0]}

@@ -116,6 +116,7 @@ details.panel summary{cursor:pointer}
 .secret b.k{color:var(--warn);text-transform:uppercase;letter-spacing:.04em;font-size:.82rem}
 .secret-open{display:flex;justify-content:flex-end;margin:10px 0}
 .secret-open .linkbtn{font-size:.85rem;opacity:.75}
+.curtail{margin:12px 0 0;padding:10px 14px;border-left:4px solid var(--line);background:color-mix(in srgb,var(--line) 25%,transparent);border-radius:6px;max-width:75ch}
 .insight{margin:10px 0 0;padding-left:20px}
 .insight li{margin:6px 0}
 .lead tr.me td{background:var(--surface-2);font-weight:700}
@@ -566,7 +567,7 @@ function viewRound(){
     return h;
   }
   if(isClosed){
-    h+=`<div class="panel">${resultHeadline(res)}<div class="chart ${S.lastAnimated===r?"":"reveal"}">${meritChart(res)}</div>${legend()}</div>`;
+    h+=`<div class="panel">${resultHeadline(res)}<div class="chart ${S.lastAnimated===r?"":"reveal"}">${meritChart(res)}</div>${legend()}${(t=>t?`<p class="curtail">${t}</p>`:"")(curtailText(res,r,true))}</div>`;
     S.lastAnimated=r;
     h+=`<h2>${L("Výsledek firem v kole","Company results in this round")}</h2><div class="panel scroll">${roundTeamTable(r,res)}</div>
     <div class="row">
@@ -618,6 +619,28 @@ function resultHeadline(res){
     <div class="fact"><b>${esc(who)}</b><span>${res.shortage?L("poptávka nebyla pokryta","demand was not covered"):L("poslední zdroj v merit orderu","last source in the merit order")}</span></div>
     <div class="fact"><b>${fmt(res.total,1)}</b><span>${L("nabídnutá výroba","output offered")}</span></div>
     <div class="fact"><b>${fmt(res.demand,1)}</b><span>${L("poptávka","demand")}</span></div></div>`;
+}
+// curtailment: the last source group needed sells only part of its offer, all of it cut by the same share
+function curtailText(res,r,chart){
+  if(res.shortage||res.marginal==null||res.marginal===-1) return "";
+  const g=(Array.isArray(res.marginal)?res.marginal:[res.marginal]).filter(t=>num(res.supply[t])>0);
+  const sup=g.reduce((a,t)=>a+num(res.supply[t]),0), dis=g.reduce((a,t)=>a+num(res.dispatch[t]),0);
+  if(sup-dis<1e-6) return "";
+  const share=fmt(dis/sup*100,0)+(LANG==="en"?"%":" %"), names=g.map(t=>TECHS[t].name), en=LANG==="en";
+  const list=(a,and)=>a.length<2?a[0]:a.slice(0,-1).join(", ")+" "+and+" "+a[a.length-1];
+  const op=roundParams(S.cfg,r).op, paid=g.some(t=>num(op[t])>0);
+  const lvl=num(res.priceLevels[g[0]]), dearer=TECHS.map((_,t)=>t).filter(t=>num(res.supply[t])>0&&num(res.priceLevels[t])>lvl).map(t=>TECHS[t].name);
+  const parts=g.length>1?" ("+g.map(t=>`${TECHS[t].name} ${fmt(res.dispatch[t],1)} ${L("z","of")} ${fmt(res.supply[t],1)}`).join("; ")+")":"";
+  let h=`<b>${L("Omezení výroby (anglicky curtailment).","Curtailment.")}</b> `;
+  h+=g.length>1
+    ?L(`${list(names,"a")} nabízejí za stejnou cenu ${fmt(lvl)} a dohromady nabídly ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Žádný z nich není levnější než ostatní, proto trh všem ubral stejným dílem: každý prodal ${share} své nabídky${parts}.`,
+       `${list(names,"and")} bid the same price of ${fmt(lvl)} and together offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. None of them is cheaper than the others, so the market cut all of them by the same share: each sold ${share} of its offer${parts}.`)
+    :L(`Poslední potřebný zdroj (${names[0]}) nabídl ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Všechny firmy s tímto zdrojem proto prodaly stejný podíl, ${share} nabídky.`,
+       `${names[0]} was the last source needed: it offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. All companies with this source therefore sold the same share, ${share} of their offer.`);
+  h+=" "+(chart?L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno, to je světlejší část grafu.","The rest was not produced and nobody was paid for it; that is the lighter part of the chart."):L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno.","The rest was not produced and nobody was paid for it."));
+  if(paid) h+=" "+L("Provozní náklad se přesto platí za celé nasazení.","Operating costs are still paid for the whole deployment.");
+  if(dearer.length) h+=" "+L(`Dražší zdroje (${list(dearer,"a")}) neprodaly nic.`,`More expensive sources (${list(dearer,"and")}) sold nothing.`);
+  return h;
 }
 function legend(){return `<div class="legend">${TECHS.map(t=>`<span><i class="sw" style="background:var(${t.color})"></i>${t.name}</span>`).join("")}
   <span><i class="sw" style="background:var(--price)"></i>${L("cena","price")}</span><span>${L("světlejší část: nabídnuto, ale nevyrobeno","lighter part: offered but not produced")}</span></div>`}
@@ -801,6 +824,7 @@ function teamRoundHTML(r,i){
   if(res.shortage) tips.push(L(`Výroba celého trhu nestačila na poptávku ${fmt(res.demand,1)}. Cena vyskočila na ${fmt(res.price)} a prodalo se všechno, co se vyrobilo.`,`Total output fell short of demand of ${fmt(res.demand,1)}. The price jumped to ${fmt(res.price)} and everything produced was sold.`));
   else if(res.price===0) tips.push(L("Slunce a vítr pokryly celou poptávku, cena spadla na 0. OZE si v takové hodině samy srazí výdělek.","Sun and wind covered all demand and the price fell to 0. In such an hour renewables cut their own earnings."));
   else tips.push(L(`Cenu ${fmt(res.price)} určil zdroj ${setter}: byl poslední, který trh ještě potřeboval. Tuto cenu dostali všichni, kdo prodávali.`,`The price of ${fmt(res.price)} was set by ${setter}, the last source the market still needed. Everyone who sold got this price.`));
+  const ct=curtailText(res,r,false); if(ct) tips.push(ct);
   // weather against the forecast for the team's renewables
   if(rows){const w=rows.filter(x=>x.t<3&&x.units>0&&Math.abs(x.lf-num(R.forecast[x.t]))>=.05);
     if(w.length) tips.push(w.map(x=>L(`${TECHS[x.t].name}: skutečnost ${pct(x.lf)}, předpověď ${pct(R.forecast[x.t])}`,`${TECHS[x.t].name}: actual ${pct(x.lf)}, forecast ${pct(R.forecast[x.t])}`)).join("; ")+L(". Počasí se od předpovědi odchýlilo."," The weather differed from the forecast."));
@@ -808,7 +832,7 @@ function teamRoundHTML(r,i){
     rows.forEach(x=>{const nm=TECHS[x.t].name, gain=k=>fmt((res.price*(x.t<3?x.lf:1)-x.op)*k,1);
       if(x.units>0&&x.sold<1e-9&&x.prod>0) tips.push(x.cost>0?L(`${nm}: neprodalo se nic. Nabízí za ${fmt(x.bid)}, cena byla ${fmt(res.price)}. Provozní náklady ${fmt(x.cost)} jste zaplatili zbytečně.`,`${nm}: nothing sold. It bids ${fmt(x.bid)}, the price was ${fmt(res.price)}. You paid ${fmt(x.cost)} operating costs for nothing.`)
         :L(`${nm}: neprodalo se nic, levnějších zdrojů bylo na trhu dost.`,`${nm}: nothing sold, there were enough cheaper sources.`));
-      else if(x.units>0&&x.share<.999&&x.sold>0) tips.push(L(`${nm}: poslední potřebný zdroj, prodalo se jen ${fmt(x.share*100,0)} % nasazené výroby. Provozní náklady se platí za celé nasazení.`,`${nm}: the last source needed, only ${fmt(x.share*100,0)}% of the deployed output sold. Operating costs are paid for the whole deployment.`));
+      else if(x.units>0&&x.share<.999&&x.sold>0) tips.push(L(`${nm}: kvůli omezení výroby jste prodali jen ${fmt(x.share*100,0)} % své výroby (${fmt(x.sold,1)} z ${fmt(x.prod,1)}).${x.cost>0?" Provozní náklady se platí za celé nasazení.":""}`,`${nm}: because of curtailment you sold only ${fmt(x.share*100,0)}% of your output (${fmt(x.sold,1)} of ${fmt(x.prod,1)}).${x.cost>0?" Operating costs are paid for the whole deployment.":""}`));
       const idle=x.own-x.offered-(x.t===3&&res.outage?.planned?num(res.outage.hit[i]):0);
       if(idle>0&&(x.t>=3||x.lf>0)&&res.price-x.op>0&&(res.shortage||x.share>=.999)) tips.push(res.shortage
         ?L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při nedostatku se prodá všechno, vydělaly by asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. In a shortage everything sells; they would have earned about ${gain(idle)}.`)

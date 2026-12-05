@@ -620,25 +620,33 @@ function resultHeadline(res){
     <div class="fact"><b>${fmt(res.total,1)}</b><span>${L("nabídnutá výroba","output offered")}</span></div>
     <div class="fact"><b>${fmt(res.demand,1)}</b><span>${L("poptávka","demand")}</span></div></div>`;
 }
-// curtailment: the last source group needed sells only part of its offer, all of it cut by the same share
+// partial dispatch of the last source group: curtailment for renewables, surplus for dispatchable plants
 function curtailText(res,r,chart){
   if(res.shortage||res.marginal==null||res.marginal===-1) return "";
   const g=(Array.isArray(res.marginal)?res.marginal:[res.marginal]).filter(t=>num(res.supply[t])>0);
   const sup=g.reduce((a,t)=>a+num(res.supply[t]),0), dis=g.reduce((a,t)=>a+num(res.dispatch[t]),0);
   if(sup-dis<1e-6) return "";
-  const share=fmt(dis/sup*100,0)+(LANG==="en"?"%":" %"), names=g.map(t=>TECHS[t].name), en=LANG==="en";
+  const share=fmt(dis/sup*100,0)+(LANG==="en"?"%":" %"), names=g.map(t=>TECHS[t].name);
   const list=(a,and)=>a.length<2?a[0]:a.slice(0,-1).join(", ")+" "+and+" "+a[a.length-1];
-  const op=roundParams(S.cfg,r).op, paid=g.some(t=>num(op[t])>0);
+  const op=roundParams(S.cfg,r).op, res3=g.every(t=>t<3);
   const lvl=num(res.priceLevels[g[0]]), dearer=TECHS.map((_,t)=>t).filter(t=>num(res.supply[t])>0&&num(res.priceLevels[t])>lvl).map(t=>TECHS[t].name);
   const parts=g.length>1?" ("+g.map(t=>`${TECHS[t].name} ${fmt(res.dispatch[t],1)} ${L("z","of")} ${fmt(res.supply[t],1)}`).join("; ")+")":"";
-  let h=`<b>${L("Omezení výroby (anglicky curtailment).","Curtailment.")}</b> `;
-  h+=g.length>1
-    ?L(`${list(names,"a")} nabízejí za stejnou cenu ${fmt(lvl)} a dohromady nabídly ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Žádný z nich není levnější než ostatní, proto trh všem ubral stejným dílem: každý prodal ${share} své nabídky${parts}.`,
-       `${list(names,"and")} bid the same price of ${fmt(lvl)} and together offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. None of them is cheaper than the others, so the market cut all of them by the same share: each sold ${share} of its offer${parts}.`)
-    :L(`Poslední potřebný zdroj (${names[0]}) nabídl ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Všechny firmy s tímto zdrojem proto prodaly stejný podíl, ${share} nabídky.`,
-       `${names[0]} was the last source needed: it offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. All companies with this source therefore sold the same share, ${share} of their offer.`);
-  h+=" "+(chart?L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno, to je světlejší část grafu.","The rest was not produced and nobody was paid for it; that is the lighter part of the chart."):L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno.","The rest was not produced and nobody was paid for it."));
-  if(paid) h+=" "+L("Provozní náklad se přesto platí za celé nasazení.","Operating costs are still paid for the whole deployment.");
+  const rest=chart?L(" To je světlejší část grafu."," That is the lighter part of the chart."):"";
+  let h;
+  if(res3){
+    h=`<b>${L("Omezení výroby OZE (anglicky curtailment).","Renewable curtailment.")}</b> `+(g.length>1
+      ?L(`${list(names,"a")} nabízejí za stejnou cenu ${fmt(lvl)} a dohromady nabídly ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Žádný z nich není levnější než ostatní, proto trh všem ubral stejným dílem: každý prodal ${share} své nabídky${parts}.`,
+         `${list(names,"and")} bid the same price of ${fmt(lvl)} and together offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. None of them is cheaper than the others, so the market cut all of them by the same share: each sold ${share} of its offer${parts}.`)
+      :L(`${names[0]} nabídla ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Všechny firmy s tímto zdrojem proto prodaly stejný podíl, ${share} nabídky.`,
+         `${names[0]} offered ${fmt(sup,1)}, but the market needed only ${fmt(dis,1)} more. All companies with this source therefore sold the same share, ${share} of their offer.`))
+      +" "+L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno.","The rest was not produced and nobody was paid for it.")+rest;
+  }else{
+    const unsold=sup-dis, lost=g.reduce((a,t)=>a+(num(res.supply[t])-num(res.dispatch[t]))*num(op[t]),0), o=num(op[g[0]]);
+    h=`<b>${L("Přebytek nabídky.","Surplus offer.")}</b> `+L(`${list(names,"a")} ${g.length>1?"nabídly":"nabídl"} za cenu ${fmt(lvl)} celkem ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Nabídky za stejnou cenu se dělí poměrně: každá firma prodala ${share} toho, co nasadila${parts}, zbylých ${fmt(unsold,1)} se nevyrobilo.`,
+        `${list(names,"and")} offered ${fmt(sup,1)} in total at a price of ${fmt(lvl)}, but the market needed only ${fmt(dis,1)} more. Offers at the same price are shared pro rata: each company sold ${share} of what it deployed${parts}; the remaining ${fmt(unsold,1)} was not produced.`)+rest;
+    if(lost>0) h+=" "+L(`Provozní náklad (palivo) se ale platí za celé nasazení: na každé prodané jednotce firma vydělala ${fmt(lvl)} − ${fmt(o)} = ${fmt(lvl-o)}, na každé neprodané prodělala ${fmt(o)}. Za neprodaných ${fmt(unsold,1)} jednotek zaplatily firmy dohromady ${fmt(lost,1)} a nedostaly nic.`,
+        `Operating costs (fuel) are still paid for the whole deployment: each unit sold earned ${fmt(lvl)} − ${fmt(o)} = ${fmt(lvl-o)}, each unsold unit lost ${fmt(o)}. For the ${fmt(unsold,1)} unsold units the companies paid ${fmt(lost,1)} in total and got nothing.`);
+  }
   if(dearer.length) h+=" "+L(`Dražší zdroje (${list(dearer,"a")}) neprodaly nic.`,`More expensive sources (${list(dearer,"and")}) sold nothing.`);
   return h;
 }
@@ -832,7 +840,9 @@ function teamRoundHTML(r,i){
     rows.forEach(x=>{const nm=TECHS[x.t].name, gain=k=>fmt((res.price*(x.t<3?x.lf:1)-x.op)*k,1);
       if(x.units>0&&x.sold<1e-9&&x.prod>0) tips.push(x.cost>0?L(`${nm}: neprodalo se nic. Nabízí za ${fmt(x.bid)}, cena byla ${fmt(res.price)}. Provozní náklady ${fmt(x.cost)} jste zaplatili zbytečně.`,`${nm}: nothing sold. It bids ${fmt(x.bid)}, the price was ${fmt(res.price)}. You paid ${fmt(x.cost)} operating costs for nothing.`)
         :L(`${nm}: neprodalo se nic, levnějších zdrojů bylo na trhu dost.`,`${nm}: nothing sold, there were enough cheaper sources.`));
-      else if(x.units>0&&x.share<.999&&x.sold>0) tips.push(L(`${nm}: kvůli omezení výroby jste prodali jen ${fmt(x.share*100,0)} % své výroby (${fmt(x.sold,1)} z ${fmt(x.prod,1)}).${x.cost>0?" Provozní náklady se platí za celé nasazení.":""}`,`${nm}: because of curtailment you sold only ${fmt(x.share*100,0)}% of your output (${fmt(x.sold,1)} of ${fmt(x.prod,1)}).${x.cost>0?" Operating costs are paid for the whole deployment.":""}`));
+      else if(x.units>0&&x.share<.999&&x.sold>0) tips.push(x.t<3
+        ?L(`${nm}: kvůli omezení výroby OZE jste prodali jen ${fmt(x.share*100,0)} % své výroby (${fmt(x.sold,1)} z ${fmt(x.prod,1)}).`,`${nm}: because of curtailment you sold only ${fmt(x.share*100,0)}% of your output (${fmt(x.sold,1)} of ${fmt(x.prod,1)}).`)
+        :L(`${nm}: trh potřeboval jen část nabídky, prodali jste ${fmt(x.sold,1)} z ${fmt(x.prod,1)} (${fmt(x.share*100,0)} %).${x.op>0?` Za neprodaných ${fmt(x.prod-x.sold,1)} jste zaplatili provozní náklad ${fmt((x.prod-x.sold)*x.op,1)} zbytečně.`:""}`,`${nm}: the market needed only part of the offer; you sold ${fmt(x.sold,1)} of ${fmt(x.prod,1)} (${fmt(x.share*100,0)}%).${x.op>0?` You paid ${fmt((x.prod-x.sold)*x.op,1)} operating costs for the ${fmt(x.prod-x.sold,1)} unsold units for nothing.`:""}`));
       const idle=x.own-x.offered-(x.t===3&&res.outage?.planned?num(res.outage.hit[i]):0);
       if(idle>0&&(x.t>=3||x.lf>0)&&res.price-x.op>0&&(res.shortage||x.share>=.999)) tips.push(res.shortage
         ?L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při nedostatku se prodá všechno, vydělaly by asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. In a shortage everything sells; they would have earned about ${gain(idle)}.`)

@@ -25,8 +25,8 @@ function defaultConfig(n){
     title:"Merit order", nTeams:n, budget:40, shortagePrice:5, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
     teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
-    // investment costs as in the original game; renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price
-    invest:[1,2,3,7,5,4], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
+    // investment costs, operating costs and bids as in the original game; firm capacity is paid by the shortage price
+    invest:[1,2,3,7,5,4], op:[0,0,0,.2,1,2], price:[1,1,1,2,2.5,3],
     rounds:months.map((m,i)=>({month:m, part:parts[i], demand:round1(BASE_DEMAND[i]*n/4), forecast:[fs[i],fon[i],fof[i]], event:DEFAULT_EVENTS[i]||"none"})),
     results:{}
   };

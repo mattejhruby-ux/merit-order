@@ -1,23 +1,36 @@
 # Stav projektu
 
-## Finální verze 1.0 (5. 12. 2026) — zakonzervováno
+## Finální verze 1.1 (5. 12. 2026) — zakonzervováno
 
-Hra je odehraná naostro a uzavřená jako verze 1.0, v gitu označená tagem `v1.0`. Další úpravy zatím nejsou
-v plánu; když se k hře vrátíme, začni tady.
+Hra je odehraná naostro a uzavřená jako verze 1.1, v gitu označená tagem `v1.1` (předchozí `v1.0`).
+Oproti 1.0 jsou vrácené původní nabídky OZE (1) a provozní náklad plynu (2), které se změnily s kalibrací
+z 5. 12. bez výslovné domluvy. Další úpravy zatím nejsou v plánu; když se k hře vrátíme, začni tady.
 
-Výchozí kalibrace verze 1.0:
+Výchozí kalibrace verze 1.1:
 - rozpočet 40, investice FVE 1 · onshore 2 · offshore 3 · jádro 7 · uhlí 5 · plyn 4,
-- provozní náklad 0 · 0 · 0 · 0,2 · 1 · 1, nabídková cena 0 · 0 · 0 · 2 · 2,5 · 3, cena při nedostatku 5,
+- provozní náklad 0 · 0 · 0 · 0,2 · 1 · 2, nabídková cena 1 · 1 · 1 · 2 · 2,5 · 3, cena při nedostatku 5,
 - load factory OZE v průměru 8 kol: FVE ~1300 h, onshore ~2000 h, offshore ~3300 h,
-- poptávka pro 4 týmy 25, 23, 21, 15, 20, 21, 23, 25 (přepočítá se na počet týmů),
+- poptávka pro 4 týmy 25, 23, 21, 15, 20, 21, 23, 25 (přepočítá se na počet týmů), hra pro 2 až 12 týmů,
 - události: II neplánovaná odstávka jádra, V vlna veder, VI plánovaná odstávka jádra, VII drahé povolenky.
 
+Test scénáře 1.1 (500 her, náhodná portfolia, zisk na jednotku rozpočtu FVE / onshore / offshore / jádro / uhlí / plyn):
+
+| týmy | 1.1 | 1.0 (OZE 0, provoz plynu 1) |
+|---|---|---|
+| 2 | 3,2 / 3,2 / 3,4 / 3,0 / 2,4 / 0,0 | 3,0 / 3,2 / 3,4 / 3,0 / 2,4 / 1,9 |
+| 4 | 3,6 / 3,1 / 3,5 / 3,0 / 2,6 / 0,2 | 3,5 / 3,1 / 3,4 / 3,0 / 2,6 / 2,0 |
+| 6 | 3,6 / 3,1 / 3,4 / 3,0 / 2,6 / 0,3 | 3,6 / 3,1 / 3,4 / 3,0 / 2,6 / 2,1 |
+| 12 | 3,6 / 3,0 / 3,3 / 2,9 / 2,6 / 0,3 | 3,6 / 3,0 / 3,3 / 2,9 / 2,6 / 2,0 |
+
+Portfolio s převahou plynu v 1.1 prakticky nevyhrává (6 týmů: 0 % výher). Nepomáhá ani nabídka plynu 3,5
+nebo 4 (0,6 / 0,8), částečně provoz 1,5 (1,2).
+
 Otevřené body pro případné pokračování:
-- plyn je nejslabší (asi 2,1 na jednotku rozpočtu); k diskusi varianta nedostatek 4 + provoz uhlí a plynu 0,5,
-- FVE a offshore vycházejí nejvýhodněji (3,4–3,7),
+- plyn je s provozním nákladem 2 skoro bez zisku; jediná páka, která ho vrací, je provozní náklad (1 dává 2,1),
+- FVE a offshore vycházejí nejvýhodněji (3,4–3,6),
 - chybí zámek proti dvěma současně otevřeným moderátorům.
 
-Návrat k této verzi: `git checkout v1.0` (jen pro prohlédnutí) nebo nová větev `git switch -c oprava v1.0`.
+Návrat k verzi: `git checkout v1.1` (jen pro prohlédnutí) nebo nová větev `git switch -c oprava v1.1`.
 Podrobná historie kalibrace je níže a na konci souboru.
 
 ## 5. 12. 2026 (noc) — odstávky jádra

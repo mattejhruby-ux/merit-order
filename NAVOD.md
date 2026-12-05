@@ -5,8 +5,8 @@ v [README.md](README.md). Tady je princip, běžná práce a co dělat, když n�
 
 ## Co to je
 
-Simulační hra o trhu s elektřinou (merit order) pro 4 až 12 týmů. Moderátor ji promítá na plátno,
-týmy hrají na telefonech. Každý tým na začátku nakoupí portfolio elektráren a v osmi kolech pak
+Simulační hra o trhu s elektřinou (merit order) pro 2 až 12 týmů. Moderátor ji promítá na plátno,
+týmy hrají na počítačích i telefonech. Každý tým na začátku nakoupí portfolio elektráren a v osmi kolech pak
 rozhoduje, kolik jich nasadí. Cenu v každém kole určí poslední potřebný zdroj. Vyhrává tým s nejvyšším
 celkovým ziskem.
 
@@ -121,9 +121,12 @@ to mají vysvětlené v pravidlech, moderátor u pole v Nastavení.
 
 Proč 5: původní 3 se rovnaly nabídce plynu, takže nedostatek nic nepřidal a plyn i uhlí byly ztrátové.
 Kalibrace na 7 je oživila, ale jedno kolo s nedostatkem pak příliš rozhodovalo o pořadí. 4 by se rovnala
-uhlí s drahou povolenkou a v testu scénáře by plyn spadl na 1,9 a uhlí na 2,4 (FVE 3,4). Při 5 vychází
-(6 týmů, zisk na jednotku rozpočtu) FVE 3,6, onshore 3,1, offshore 3,4, jádro 3,0, uhlí 2,6, plyn 2,1.
-Plyn zůstává nejslabší, to je otevřený bod.
+uhlí s drahou povolenkou a nedostatek by nepřinesl prémii navíc.
+
+Ve verzi 1.1 jsou vrácené původní nabídky OZE (1) a provozní náklad plynu (2). Test scénáře pak dává
+(6 týmů, zisk na jednotku rozpočtu) FVE 3,6, onshore 3,1, offshore 3,4, jádro 3,0, uhlí 2,6, plyn 0,3:
+plyn na každé neprodané jednotce ztrácí 2, při ceně 3 vydělá jen 1 a portfolio s převahou plynu prakticky
+nevyhrává. To je hlavní otevřený bod.
 
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
 **Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení

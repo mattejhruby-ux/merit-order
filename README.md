@@ -1,6 +1,6 @@
 # Merit order – simulační hra
 
-Hra o trhu s elektřinou pro 4 až 12 týmů. Moderátor ji promítá na plátno, týmy hrají na telefonech.
+Hra o trhu s elektřinou pro 2 až 12 týmů. Moderátor ji promítá na plátno, týmy hrají na počítačích i telefonech.
 Je to jedna statická stránka (`index.html`). Data se sdílejí přes Firebase (Firestore a Authentication),
 stránka se zveřejňuje přes GitHub Pages.
 

@@ -112,6 +112,10 @@ details.panel summary{cursor:pointer}
 .langsw{display:inline-flex;margin-left:8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .langsw button{font:inherit;font-size:.8rem;font-weight:700;border:0;background:transparent;color:var(--ink-2);padding:6px 9px;cursor:pointer}
 .langsw button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.secret{border:2px dashed var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--surface));border-radius:10px;padding:12px 16px;margin:14px 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.secret b.k{color:var(--warn);text-transform:uppercase;letter-spacing:.04em;font-size:.82rem}
+.secret-open{display:flex;justify-content:flex-end;margin:10px 0}
+.secret-open .linkbtn{font-size:.85rem;opacity:.75}
 .linkbtn{background:none;border:none;color:var(--ink-2);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
 .teamview{max-width:760px}
 .chart text{font-family:inherit;fill:var(--ink-2);font-size:12px}
@@ -380,8 +384,10 @@ function statusList(done,label){
   const c=S.cfg; return `<div class="chips">${c.teams.slice(0,c.nTeams).map((_,i)=>{const d=done(i);
     return `<div class="chip ${d?"on":""}"><b>${esc(teamName(i))}</b><span>${d?label[0]:label[1]}</span></div>`}).join("")}</div>`;
 }
-function inputsToggle(){return `<div class="row"><button class="btn ghost" data-act="toggleInputs">${S.showInputs?L("Skrýt zadání firem","Hide company inputs"):L("Zobrazit a upravit zadání firem","Show and edit company inputs")}</button>
-  <span class="note">${S.showInputs?L("Pozor, na projektoru tohle uvidí všichni.","Careful, everyone sees this on the projector."):L("Zadání jsou skrytá, aby je studenti nevyčetli z plátna.","Inputs are hidden so students cannot read them off the screen.")}</span></div>`}
+function inputsToggle(){
+  if(!S.showInputs) return `<div class="secret-open"><button class="linkbtn" data-act="toggleInputs">${L("Zadání firem (jen pro moderátora)","Company inputs (moderator only)")}</button></div>`;
+  return `<div class="secret"><b class="k">${L("Neukazovat","Do not show")}</b><span><b>${L("Zadání firem jsou odkrytá.","Company inputs are visible.")}</b> ${L("Tuhle část neukazuj na projektoru.","Do not show this part on the projector.")}</span>
+    <button class="btn ghost" data-act="toggleInputs" style="margin-left:auto">${L("Skrýt zadání firem","Hide company inputs")}</button></div>`}
 
 /* ---------- routing ---------- */
 const ROUTES_MOD=[["pravidla","Pravidla","Rules"],["portfolia","Portfolia","Portfolios"],["kolo","Kolo","Round"],["vysledky","Výsledky","Results"],["nastaveni","Nastavení","Settings"]];
@@ -408,7 +414,7 @@ function applyHashRole(){
   else if(S.team==null){S.team=i;try{sessionStorage.setItem("mo-team",i)}catch(e){}}
   location.hash="tym"; return true;
 }
-window.addEventListener("hashchange",()=>{if(applyHashRole())return; S.view=null;render()});
+window.addEventListener("hashchange",()=>{if(applyHashRole())return; S.view=null; if(location.hash!=="#nastaveni")S.settingsOpen=false; render()});
 
 /* ---------- render ---------- */
 const app=document.getElementById("app");
@@ -523,7 +529,7 @@ function viewPortfolios(){
     <span class="note">${L("Portfolia, která pravidla nesplní, zůstanou beze změny.","Portfolios that break the rules stay unchanged.")}</span></div>`;
   else h=`<h1>${L("Trh po nákupu","The market after buying")}</h1><div class="panel">${marketPanel()}</div>
     ${c.current===0&&!closed(0)?`<div class="row"><a class="btn" href="#kolo" style="text-decoration:none">${L("Přejít na kolo I.","Go to round I")}</a></div>`:""}
-    <h2>${L("Portfolia jednotlivých firem","Individual portfolios")}</h2><div class="panel">${inputsToggle()}</div>${S.showInputs?table:""}
+    <h2>${L("Portfolia jednotlivých firem","Individual portfolios")}</h2>${inputsToggle()}${S.showInputs?table:""}
     <div class="row"><button class="btn ghost" data-act="openEdit">${L("Otevřít úpravy portfolií","Open portfolio adjustments")}</button>
     <span class="note">${L(`Úpravy jsou plánované po kole ${RN(c.editAfter-1)}`,`Adjustments are planned after round ${RN(c.editAfter-1)}.`)}</span></div>`;
   return h;
@@ -576,7 +582,7 @@ function viewRound(){
         :`<button class="btn" data-act="timerStart">${L("Spustit odpočet","Start timer")} ${fmtTime(c.timerSec||120)}</button>`}</div></div>
     ${statusList(i=>!!alloc(r,i),[L("odesláno","submitted"),L("čeká","waiting")])}
     <p class="note">${L(`Odeslalo ${submitted} z ${n} firem.`,`${submitted} of ${n} companies have submitted.`)}${c.autoReveal?L(" Až odešlou všechny firmy nebo vyprší čas, trh se uzavře a výsledek se ukáže."," When all companies have submitted or time runs out, the market closes and the result is shown."):""}</p></div>
-  <div class="panel">${inputsToggle()}</div>`;
+  ${inputsToggle()}`;
   if(S.showInputs){
     const rows=c.teams.slice(0,n).map((_,i)=>{
       const p=basePort(i), a=alloc(r,i);
@@ -778,10 +784,17 @@ function viewTeam(){
 /* ----- Settings ----- */
 function lfCell(vals){const a=vals.reduce((s,v)=>s+num(v),0)/Math.max(1,vals.length);
   return `<td>${fmt(a*100,0)} %<br><span class="note">${fmt(Math.round(a*8760/10)*10,0)} h</span></td>`}
+function noAsk(){try{return localStorage.getItem("mo-settings-noask")==="1"}catch(e){return false}}
 function viewSettings(){
   const c=S.cfg, A=S.actuals?.lf, lockN=c.phase!=="nakup";
+  if(!S.settingsOpen&&!noAsk()) return `<h1>${L("Nastavení hry","Game settings")}</h1>
+  <div class="alert"><div class="alert-k">${L("Jen pro moderátora","Moderator only")}</div><div class="alert-t">${L("Neukazuj na projektoru","Do not show on the projector")}</div>
+    <p>${L("Nastavení obsahuje skutečné počasí, plán událostí a test scénáře s odhadem vítěze. Než ho otevřeš, zkontroluj, že se obrazovka nepromítá.","Settings contain the actual weather, the event plan and the scenario test with the likely winner. Before opening, check that your screen is not being projected.")}</p>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="openSettings">${L("Obrazovka se nepromítá, otevřít nastavení","Screen is not projected, open settings")}</button>
+    <label class="note"><input type="checkbox" id="noask"> ${L("Na tomto počítači se už neptat (při zkoušení)","Do not ask again on this computer (for testing)")}</label></div></div>`;
   return `<h1>${L("Nastavení hry","Game settings")}</h1>
-  <div class="banner">${L("Tahle stránka je jen pro tebe: obsahuje skutečné počasí a plán událostí. Před promítáním přepni na záložku Kolo nebo Portfolia.","This page is for you only: it contains the actual weather and the event plan. Switch to Round or Portfolios before projecting.")}</div>
+  <div class="secret"><b class="k">${L("Neukazovat","Do not show")}</b><span><b>${L("Neveřejná stránka.","Private page.")}</b> ${L("Obsahuje skutečné počasí a plán událostí. Před promítáním přepni na záložku Kolo nebo Portfolia.","It contains the actual weather and the event plan. Switch to Round or Portfolios before projecting.")}</span>
+    <button class="btn ghost" data-act="closeSettings" style="margin-left:auto">${noAsk()?L("Zamknout a zase se ptát","Lock and ask again"):L("Zamknout","Lock")}</button></div>
   <div class="panel row">
     <label>${L("Jazyk hry","Game language")} <select id="s-lang" data-in="cfg" data-f="lang"><option value="cs" ${LANG==="cs"?"selected":""}>Čeština</option><option value="en" ${LANG==="en"?"selected":""}>English</option></select></label>
     <label>${L("Název hry","Game title")} <input type="text" id="s-title" data-in="cfg" data-f="title" value="${esc(c.title)}"></label>
@@ -892,7 +905,7 @@ function simHTML(R){
     "What a technology earned in the round (revenue minus operating cost) per unit of investment. A single round may favour one technology, such as midday sun for solar. The game total in the last row decides: in a balanced game the numbers are similar; red marks a deviation of more than 25% from the average.")}</p>
   <div class="scroll"><table><thead><tr><th>${L("Kolo","Round")}</th>${TECHS.map(t=>`<th><i class="sw" style="background:var(${t.color})"></i>${t.name}</th>`).join("")}<th>${L("Průměrná cena","Average price")}</th><th>${L("Nedostatek","Shortage")}</th></tr></thead><tbody>
   ${c.rounds.map((Rd,r)=>{if(r<R.from)return ""; const row=R.roundTech[r], mx=Math.max(...row.filter(x=>x!=null));
-    return `<tr><td>${roundTitle(r,Rd)}${Rd.event&&Rd.event!=="none"?` <span class="note">(${EVENTS[Rd.event]?.name||Rd.event})</span>`:""}</td>${row.map(v=>`<td>${v==null?"–":v===mx&&mx>0?`<b>${fmt(v)}</b>`:fmt(v)}</td>`).join("")}<td>${fmt(R.price[r].avg)}</td><td class="${R.price[r].short>.5?"warn":""}">${R.price[r].short?pct(R.price[r].short):""}</td></tr>`}).join("")}
+    return `<tr><td>${roundTitle(r,Rd)}${Rd.event&&Rd.event!=="none"?` <span class="note">(${EVENTS[Rd.event]?.name||Rd.event})</span>`:""}</td>${row.map(v=>`<td>${v==null?"–":v===mx&&mx>0?`<b>${fmt(v)}</b>`:fmt(v)}</td>`).join("")}<td>${fmt(R.price[r].avg)}</td><td class="${R.price[r].short>.5?"warn":""}">${pct(R.price[r].short)}</td></tr>`}).join("")}
   </tbody><tfoot><tr><td>${R.from?L("Zbytek hry","Rest of the game"):L("Celá hra","Whole game")}</td>${R.perB.map(v=>`<td class="${off(v)?"warn":""}">${v==null?"–":fmt(v)}</td>`).join("")}<td></td><td>${fmt(R.avgShort,1)} ${L("kola","rounds")}</td></tr></tfoot></table></div>`;
   if(R.ratios) h+=`<h3>${L("Vítězové podle převažující technologie","Winners by dominant technology")}</h3><div class="scroll"><table><thead><tr><th>${L("Převažuje","Dominant")}</th><th>${L("Podíl portfolií","Share of portfolios")}</th><th>${L("Podíl výher","Share of wins")}</th><th>${L("Poměr","Ratio")}</th></tr></thead><tbody>
     ${R.ratios.map((x,t)=>`<tr><td><i class="sw" style="background:var(${TECHS[t].color})"></i>${TECHS[t].name}</td><td>${pct(x.ps)}</td><td>${pct(x.ws)}</td><td class="${x.ratio!=null&&x.ratio>1.5&&x.ps>=.05?"warn":""}">${x.ratio==null?"–":fmt(x.ratio,2)+"×"}</td></tr>`).join("")}</tbody></table></div>
@@ -1010,6 +1023,8 @@ async function act(a,el){
   else if(a==="simRun"){simRun()}
   else if(a==="simHide"){S.sim=null; render()}
   else if(a==="toggleInputs"){S.showInputs=!S.showInputs; render()}
+  else if(a==="openSettings"){if(document.getElementById("noask")?.checked){try{localStorage.setItem("mo-settings-noask","1")}catch(e){}} S.settingsOpen=true; render()}
+  else if(a==="closeSettings"){try{localStorage.removeItem("mo-settings-noask")}catch(e){} S.settingsOpen=false; S.sim=null; render()}
   else if(a==="exitPlayer"){S.player=false;S.playerTeam=null;try{sessionStorage.removeItem("mo-player");sessionStorage.removeItem("mo-pteam")}catch(e){}; location.hash=""; render()}
   else if(a==="reopen"){
     const r=+el.dataset.r, results=Object.assign({},c.results), stg=Object.assign({},c.stage); Object.keys(results).forEach(k=>{if(+k>=r){delete results[k];delete stg[k]}});

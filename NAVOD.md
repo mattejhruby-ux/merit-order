@@ -110,7 +110,12 @@ které hra používá, proto se stav ukládá jako text.
 
 Na záložce **Nastavení** jsou parametry hry (ceny, poptávka, počasí, plán událostí) a tlačítko
 **Začít hru znovu**. To smaže nákupy, nasazení a výsledky a nastavení ponechá. Záložku Nastavení
-nepromítat: je na ní skutečné počasí.
+nepromítat: je na ní skutečné počasí. Proto se otevře až po potvrzení „Obrazovka se nepromítá“ a po
+odchodu na jinou záložku se zase zamkne. Při zkoušení lze zaškrtnout „Na tomto počítači se už neptat“;
+tlačítko „Zamknout a zase se ptát“ to vrátí.
+
+Zadání firem (portfolia a nasazení všech týmů) jsou na záložkách Portfolia a Kolo schovaná pod nenápadným
+odkazem „Zadání firem (jen pro moderátora)“; když jsou odkrytá, svítí nad nimi upozornění.
 
 ## Jak hru upravit
 

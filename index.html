@@ -169,7 +169,7 @@ const TECHS = [
   {key:"coal",    cs:"Uhlí",         en:"Coal",          color:"--coal",    variable:false},
   {key:"gas",     cs:"Plyn",         en:"Gas",           color:"--gas",     variable:false},
 ].map(t=>Object.defineProperty(t,"name",{get(){return L(this.cs,this.en)}}));
-const RN=i=>L(ROMAN_CS[i],ROMAN_CS[i].slice(0,-1));
+const RN=i=>{const s=ROMAN_CS[i]??(i+1)+"."; return L(s,s.replace(/\.$/,""))};
 const MONTHS_EN={"Leden":"January","Únor":"February","Březen":"March","Duben":"April","Květen":"May","Červen":"June","Červenec":"July","Srpen":"August","Září":"September","Říjen":"October","Listopad":"November","Prosinec":"December"};
 const PARTS_EN={"poledne":"noon","ráno":"morning","odpoledne":"afternoon","noc":"night","večer":"evening","dopoledne":"late morning"};
 // month and time-of-day labels are translated both ways, whichever language they were typed in
@@ -191,14 +191,15 @@ const EVENTS=Object.fromEntries(Object.entries({
     cs:["Plánovaná odstávka jaderných bloků","Letní odstávka na výměnu paliva. Provozovatelé ji ohlásili předem: vybrané jaderné bloky budou v tomto kole mimo provoz. Odstavené bloky nic nevyrobí a neplatí se za ně provozní náklady. Nasadit můžete jen bloky, které jsou v provozu."],
     en:["Planned outage of nuclear units","Summer refuelling outage. The operators announced it in advance: selected nuclear units will be offline in this round. Units in outage produce nothing and pay no operating costs. You can deploy only the units in operation."]},
   co2:{when:"ante",
-    cs:["Dramatické zdražení emisních povolenek","Cena povolenek na burze vyskočila. Uhelné elektrárny mají v tomto kole provozní náklad vyšší o 1,5 a nabízejí za 4, tedy dráž než plynové."],
-    en:["Carbon allowance prices soar","The price of emission allowances has jumped. In this round coal plants have operating costs higher by 1.5 and bid at 4, which makes them more expensive than gas."]},
+    cs:["Dramatické zdražení emisních povolenek","Cena povolenek na burze vyskočila. Uhelné elektrárny mají v tomto kole provozní náklad i nabídku vyšší o 1,5, takže nabízejí dráž než plynové."],
+    en:["Carbon allowance prices soar","The price of emission allowances has jumped. In this round coal plants have operating costs and bids higher by 1.5, which makes them more expensive than gas."]},
   heat:{when:"post",
     cs:["Vlna veder","Teploty vystoupaly přes 35 °C a klimatizace jely naplno. Poptávka byla v tomto kole o 20 % vyšší, než se čekalo."],
     en:["Heatwave","Temperatures climbed above 35 °C and air conditioning ran flat out. Demand in this round was 20% higher than expected."]}
 }).map(([k,v])=>[k,{when:v.when,get name(){return L(v.cs[0],v.en[0])},get text(){return L(v.cs[1],v.en[1])}}]));
 const fmt=(x,d=2)=>(x==null||isNaN(x))?"–":Number(x).toLocaleString(LANG==="en"?"en-GB":"cs-CZ",{maximumFractionDigits:d,minimumFractionDigits:0});
 const pct=x=>fmt(x*100,0)+L(" %","%");
+const tymy=n=>n===1?"tým":n>=2&&n<=4?"týmy":"týmů"; // Czech accusative after "pro"/"na"
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const blk=n=>LANG==="en"?(n===1?"unit":"units"):n===1?"blok":n>=2&&n<=4?"bloky":"bloků";
@@ -581,7 +582,7 @@ function viewRound(){
       ${c.current===r && r<c.rounds.length-1?`<button class="btn" data-act="next">${L(`Pokračovat do kola ${RN(r+1)}`,`Continue to round ${RN(r+1)}`)}</button>`:""}
       ${r===c.rounds.length-1?`<a class="btn" href="#vysledky" style="text-decoration:none">${L("Konečné pořadí","Final ranking")}</a>`:""}
       ${c.current===r&&r+1===c.editAfter&&!c.editWindow?`<button class="btn ghost" data-act="openEdit">${L("Otevřít úpravy portfolií","Open portfolio adjustments")}</button>`:""}
-      <button class="btn ghost" data-act="reopen" data-r="${r}">${L("Znovu otevřít kolo","Reopen round")}</button></div>`;
+      <button class="btn ${S.reopenArm===r?"danger":"ghost"}" data-act="reopen" data-r="${r}">${S.reopenArm===r?L("Opravdu? Smaže výsledek tohoto i dalších kol","Really? Deletes the result of this and later rounds"):L("Znovu otevřít kolo","Reopen round")}</button></div>`;
     return h;
   }
   if(!isCur){
@@ -635,7 +636,7 @@ function curtailText(res,r,chart){
   if(sup-dis<1e-6) return "";
   const share=fmt(dis/sup*100,0)+(LANG==="en"?"%":" %"), names=g.map(t=>TECHS[t].name);
   const list=(a,and)=>a.length<2?a[0]:a.slice(0,-1).join(", ")+" "+and+" "+a[a.length-1];
-  const op=roundParams(S.cfg,r).op, res3=g.every(t=>t<3);
+  const op=res.op||roundParams(S.cfg,r).op, res3=g.every(t=>t<3);
   const lvl=num(res.priceLevels[g[0]]), dearer=TECHS.map((_,t)=>t).filter(t=>num(res.supply[t])>0&&num(res.priceLevels[t])>lvl).map(t=>TECHS[t].name);
   const parts=g.length>1?" ("+g.map(t=>`${TECHS[t].name} ${fmt(res.dispatch[t],1)} ${L("z","of")} ${fmt(res.supply[t],1)}`).join("; ")+")":"";
   const rest=chart?L(" To je světlejší část grafu."," That is the lighter part of the chart."):"";
@@ -649,9 +650,9 @@ function curtailText(res,r,chart){
       +" "+L("Zbytek se nevyrobil a nikdo za něj nedostal zaplaceno.","The rest was not produced and nobody was paid for it.")+rest;
   }else{
     const unsold=sup-dis, lost=g.reduce((a,t)=>a+(num(res.supply[t])-num(res.dispatch[t]))*num(op[t]),0), o=num(op[g[0]]);
-    h=`<b>${L("Přebytek nabídky.","Surplus offer.")}</b> `+L(`${list(names,"a")} ${g.length>1?"nabídly":"nabídl"} za cenu ${fmt(lvl)} celkem ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Nabídky za stejnou cenu se dělí poměrně: každá firma prodala ${share} toho, co nasadila${parts}, zbylých ${fmt(unsold,1)} se nevyrobilo.`,
+    h=`<b>${L("Přebytek nabídky.","Surplus offer.")}</b> `+L(`${list(names,"a")} ${g.length>1?"nabídly":"nabídl"} za cenu ${fmt(lvl)} celkem ${fmt(sup,1)}, trh ale potřeboval už jen ${fmt(dis,1)}. Nabídky za stejnou cenu se dělí poměrně: každá firma prodala ${share} toho, co nasadila${parts}. Zbytek (${fmt(unsold,1)}) se nevyrobil.`,
         `${list(names,"and")} offered ${fmt(sup,1)} in total at a price of ${fmt(lvl)}, but the market needed only ${fmt(dis,1)} more. Offers at the same price are shared pro rata: each company sold ${share} of what it deployed${parts}; the remaining ${fmt(unsold,1)} was not produced.`)+rest;
-    if(lost>0) h+=" "+L(`Provozní náklad (palivo) se ale platí za celé nasazení: na každé prodané jednotce firma vydělala ${fmt(lvl)} − ${fmt(o)} = ${fmt(lvl-o)}, na každé neprodané prodělala ${fmt(o)}. Za neprodaných ${fmt(unsold,1)} jednotek zaplatily firmy dohromady ${fmt(lost,1)} a nedostaly nic.`,
+    if(lost>0) h+=" "+L(`Provozní náklad (palivo) se ale platí za celé nasazení: na každé prodané jednotce firma vydělala ${fmt(lvl)} − ${fmt(o)} = ${fmt(lvl-o)}, na každé neprodané prodělala ${fmt(o)}. Za neprodanou výrobu (${fmt(unsold,1)}) zaplatily firmy dohromady ${fmt(lost,1)} a nedostaly nic.`,
         `Operating costs (fuel) are still paid for the whole deployment: each unit sold earned ${fmt(lvl)} − ${fmt(o)} = ${fmt(lvl-o)}, each unsold unit lost ${fmt(o)}. For the ${fmt(unsold,1)} unsold units the companies paid ${fmt(lost,1)} in total and got nothing.`);
   }
   if(dearer.length) h+=" "+L(`Dražší zdroje (${list(dearer,"a")}) neprodaly nic.`,`More expensive sources (${list(dearer,"and")}) sold nothing.`);
@@ -722,14 +723,14 @@ function viewResults(){
 // cumulative energy sold and profit per technology over the revealed rounds
 function techHistory(rounds){
   const c=S.cfg, en=[], pr=[], rev=Array(NTECH).fill(0), e=Array(NTECH).fill(0), p=Array(NTECH).fill(0);
-  rounds.forEach(r=>{const res=c.results[r], op=roundParams(c,r).op;
+  rounds.forEach(r=>{const res=c.results[r], op=res.op||roundParams(c,r).op;
     TECHS.forEach((_,t)=>{const sold=num(res.dispatch[t]), lf=num(res.lf?.[t]), units=lf>0?num(res.supply[t])/lf:0, rv=sold*num(res.price);
       e[t]+=sold; rev[t]+=rv; p[t]+=rv-units*op[t]});
     en.push(e.slice()); pr.push(p.slice())});
   const sum=a=>a.reduce((x,y)=>x+y,0), last=k=>k[k.length-1];
   const table=(cum,dec,extra)=>`<div class="scroll"><table><thead><tr><th>${L("Zdroj","Source")}</th>${rounds.map(r=>`<th>${L("po","after")} ${RN(r)}</th>`).join("")}<th>${L("Podíl","Share")}</th>${extra?`<th>${extra.h}</th>`:""}</tr></thead><tbody>
     ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td>${cum.map(row=>`<td class="${row[k]<0?"warn":""}">${fmt(row[k],1)}</td>`).join("")}
-      <td>${sum(last(cum))>0?fmt(last(cum)[k]/sum(last(cum))*100,0)+" %":"–"}</td>${extra?`<td>${fmt(extra.v[k],1)}</td>`:""}</tr>`).join("")}
+      <td>${sum(last(cum))>0?pct(last(cum)[k]/sum(last(cum))):"–"}</td>${extra?`<td>${fmt(extra.v[k],1)}</td>`:""}</tr>`).join("")}
     </tbody><tfoot><tr><td>${L("Celkem","Total")}</td>${cum.map(row=>`<td>${fmt(sum(row),1)}</td>`).join("")}<td></td>${extra?`<td>${fmt(sum(extra.v),1)}</td>`:""}</tr></tfoot></table></div>`;
   return `<div class="panel"><h2 style="margin-top:0">${L("Dodaná elektřina podle technologií, kumulovaně","Electricity delivered by technology, cumulative")}</h2>${table(en,1)}
     <p class="note">${L("Prodaná výroba všech firem dohromady, sčítaná kolo po kole.","Electricity sold by all companies together, added up round by round.")}</p>
@@ -738,14 +739,15 @@ function techHistory(rounds){
 }
 function priceHistory(){
   const c=S.cfg, W=420,H=200,ML=30,B=26,T=14;
-  const ymax=Math.max(c.shortagePrice,...c.price.map(Number))*1.15, bw=(W-ML-10)/c.rounds.length;
+  const ymax=Math.max(c.shortagePrice,...c.price.map(Number),...c.rounds.map((_,r)=>revealed(r)?num(c.results[r]?.price):0))*1.15||1, bw=(W-ML-10)/c.rounds.length;
   const Y=v=>H-B-(v/ymax)*(H-B-T);
   let s=`<div class="chart small"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L("Cena po kolech","Price per round")}">`;
   for(let y=0;y<=ymax;y+=1)s+=`<line x1="${ML}" x2="${W-10}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ML-6}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
   c.rounds.forEach((R,r)=>{
     const x=ML+r*bw+bw*.18, res=revealed(r)?c.results[r]:null;
     if(res){const m=res.marginal, col=m===-1?"--ink":Array.isArray(m)?TECHS[m[0]].color:TECHS[m].color;
-      s+=`<rect x="${x}" y="${Y(res.price)}" width="${bw*.64}" height="${Y(0)-Y(res.price)}" fill="var(${col})"><title>${RN(r)}: ${L("cena","price")} ${fmt(res.price)}</title></rect>
+      const yt=Math.min(Y(res.price),Y(0)-3);
+      s+=`<rect x="${x}" y="${yt}" width="${bw*.64}" height="${Y(0)-yt}" fill="var(${col})"><title>${RN(r)}: ${L("cena","price")} ${fmt(res.price)}</title></rect>
       <text x="${x+bw*.32}" y="${Y(res.price)-4}" text-anchor="middle" style="fill:var(--ink)">${fmt(res.price)}</text>`}
     s+=`<text x="${x+bw*.32}" y="${H-8}" text-anchor="middle">${RN(r)}</text>`;
   });
@@ -780,7 +782,7 @@ function viewTeam(){
   const units=TECHS.map((_,k)=>num(S.drafts[`tp-${k}`]??cur[k]));
   const err=buying?portCheck(units,null):win?portCheck(units,own):null;
   const portH=`<h2>${buying?L("Nákup elektráren","Buying power plants"):win?L("Úprava portfolia","Portfolio adjustment"):L("Vaše elektrárny","Your power plants")}</h2><div class="panel scroll">
-    ${buying?`<p>${L(`Nakupujete jednou na celou hru (8 kol). Rozpočet ${fmt(c.budget)}. Poptávka celého trhu se bude v kolech pohybovat mezi ${fmt(dmin,0)} a ${fmt(dmax,0)}, na trhu je ${n} firem.`,`You buy once for the whole game (8 rounds). Budget ${fmt(c.budget)}. Demand of the whole market will range between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds, with ${n} companies on the market.`)}</p>`:""}
+    ${buying?`<p>${L(`Nakupujete jednou na celou hru (${c.rounds.length} kol). Rozpočet ${fmt(c.budget)}. Poptávka celého trhu se bude v kolech pohybovat mezi ${fmt(dmin,0)} a ${fmt(dmax,0)}, na trhu je ${n} firem.`,`You buy once for the whole game (${c.rounds.length} rounds). Budget ${fmt(c.budget)}. Demand of the whole market will range between ${fmt(dmin,0)} and ${fmt(dmax,0)} across rounds, with ${n} companies on the market.`)}</p>`:""}
     ${win?`<p>${L(`Můžete prodat a dokoupit elektrárny v hodnotě nejvýše ${fmt(c.editLimit)}. Celkem musíte zůstat v rozpočtu ${fmt(c.budget)}.`,`You may sell and buy plants worth at most ${fmt(c.editLimit)}. Overall you must stay within the budget of ${fmt(c.budget)}.`)}</p>`:""}
     <table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Cena","Price")}</th>${win?`<th>${L("Teď","Now")}</th>`:""}<th>${editable?L("Jednotek","Units"):L("Vlastníte","You own")}</th></tr></thead><tbody>
     ${TECHS.map((t,k)=>`<tr><td><i class="sw" style="background:var(${t.color})"></i>${t.name}</td><td>${fmt(c.invest[k])}</td>${win?`<td>${fmt(own[k])}</td>`:""}
@@ -822,8 +824,9 @@ function viewTeam(){
 }
 // per-technology result of one team in one round, recomputed from the stored market result and the team's own deployment
 function teamTechRows(r,i){
-  const c=S.cfg, res=c.results[r], a=alloc(r,i); if(!a) return null;
-  const P=roundParams(c,r), port=basePort(i), dep=res.outage?.dep?.[i]||0;
+  const c=S.cfg, res=c.results[r], a=res.off?.[i]||alloc(r,i); if(!a) return null;
+  const P=roundParams(c,r), port=res.own?.[i]||basePort(i), dep=res.outage?.dep?.[i]||0;
+  if(res.op) P.op=res.op.map(Number); if(res.priceLevels) P.price=res.priceLevels.map(Number);
   return TECHS.map((_,t)=>{
     const offered=Math.max(0,Math.min(num(a[t]),num(port[t]))), units=Math.max(0,offered-(t===3?dep:0));
     const lf=num(res.lf[t]), prod=units*lf, sup=num(res.supply[t]), share=sup>0?num(res.dispatch[t])/sup:0;
@@ -832,28 +835,29 @@ function teamTechRows(r,i){
   });
 }
 function teamRoundHTML(r,i){
-  const c=S.cfg, res=c.results[r], tm=res.team[i], E=EVENTS[res.ev], R=c.rounds[r], rows=teamTechRows(r,i);
+  const c=S.cfg, res=c.results[r], tm=res.team?.[i]||{energy:0,rev:0,cost:0,profit:0}, E=EVENTS[res.ev], R=c.rounds[r], rows=teamTechRows(r,i);
   const m=res.marginal, setter=m===-1?null:Array.isArray(m)?m.map(t=>TECHS[t].name).join(" + "):TECHS[m].name;
   const tips=[];
   // what happened on the market
   if(res.shortage) tips.push(L(`Výroba celého trhu nestačila na poptávku ${fmt(res.demand,1)}. Cena vyskočila na ${fmt(res.price)} a prodalo se všechno, co se vyrobilo.`,`Total output fell short of demand of ${fmt(res.demand,1)}. The price jumped to ${fmt(res.price)} and everything produced was sold.`));
-  else if((Array.isArray(m)?m:[m]).every(t=>t<3)) tips.push(L(`Slunce a vítr pokryly celou poptávku, cena spadla na nabídku OZE ${fmt(res.price)}. OZE si v takové hodině samy srazí výdělek.`,`Sun and wind covered all demand and the price fell to the renewable bid of ${fmt(res.price)}. In such an hour renewables cut their own earnings.`));
+  else if(m!==-1&&(Array.isArray(m)?m:[m]).every(t=>t<3)) tips.push(L(`Slunce a vítr pokryly celou poptávku, cena spadla na nabídku OZE ${fmt(res.price)}. OZE si v takové hodině samy srazí výdělek.`,`Sun and wind covered all demand and the price fell to the renewable bid of ${fmt(res.price)}. In such an hour renewables cut their own earnings.`));
   else tips.push(L(`Cenu ${fmt(res.price)} určil zdroj ${setter}: byl poslední, který trh ještě potřeboval. Tuto cenu dostali všichni, kdo prodávali.`,`The price of ${fmt(res.price)} was set by ${setter}, the last source the market still needed. Everyone who sold got this price.`));
   const ct=curtailText(res,r,false); if(ct) tips.push(ct);
+  if(!(tm.energy>0)&&!(tm.cost>0)&&!(rows&&rows.some(x=>x.offered>0))) tips.push(L("Vaše firma v tomto kole nic nenabídla, a tak nic neprodala.","Your company offered nothing this round, so it sold nothing."));
   // weather against the forecast for the team's renewables
   if(rows){const w=rows.filter(x=>x.t<3&&x.units>0&&Math.abs(x.lf-num(R.forecast[x.t]))>=.05);
-    if(w.length) tips.push(w.map(x=>L(`${TECHS[x.t].name}: skutečnost ${pct(x.lf)}, předpověď ${pct(R.forecast[x.t])}`,`${TECHS[x.t].name}: actual ${pct(x.lf)}, forecast ${pct(R.forecast[x.t])}`)).join("; ")+L(". Počasí se od předpovědi odchýlilo."," The weather differed from the forecast."));
+    if(w.length) tips.push(w.map(x=>L(`${TECHS[x.t].name}: skutečnost ${pct(x.lf)}, předpověď ${pct(R.forecast[x.t])}`,`${TECHS[x.t].name}: actual ${pct(x.lf)}, forecast ${pct(R.forecast[x.t])}`)).join("; ")+L(". Počasí se od předpovědi odchýlilo.",". The weather differed from the forecast."));
     const jed=n=>n===1?"jednotku":n>=2&&n<=4?"jednotky":"jednotek", unitEn=n=>n===1?"unit":"units";
     rows.forEach(x=>{const nm=TECHS[x.t].name, gain=k=>fmt((res.price*(x.t<3?x.lf:1)-x.op)*k,1);
       if(x.units>0&&x.sold<1e-9&&x.prod>0) tips.push(x.cost>0?L(`${nm}: neprodalo se nic. Nabízí za ${fmt(x.bid)}, cena byla ${fmt(res.price)}. Provozní náklady ${fmt(x.cost)} jste zaplatili zbytečně.`,`${nm}: nothing sold. It bids ${fmt(x.bid)}, the price was ${fmt(res.price)}. You paid ${fmt(x.cost)} operating costs for nothing.`)
         :L(`${nm}: neprodalo se nic, levnějších zdrojů bylo na trhu dost.`,`${nm}: nothing sold, there were enough cheaper sources.`));
       else if(x.units>0&&x.share<.999&&x.sold>0) tips.push(x.t<3
         ?L(`${nm}: kvůli omezení výroby OZE jste prodali jen ${fmt(x.share*100,0)} % své výroby (${fmt(x.sold,1)} z ${fmt(x.prod,1)}).`,`${nm}: because of curtailment you sold only ${fmt(x.share*100,0)}% of your output (${fmt(x.sold,1)} of ${fmt(x.prod,1)}).`)
-        :L(`${nm}: trh potřeboval jen část nabídky, prodali jste ${fmt(x.sold,1)} z ${fmt(x.prod,1)} (${fmt(x.share*100,0)} %).${x.op>0?` Za neprodaných ${fmt(x.prod-x.sold,1)} jste zaplatili provozní náklad ${fmt((x.prod-x.sold)*x.op,1)} zbytečně.`:""}`,`${nm}: the market needed only part of the offer; you sold ${fmt(x.sold,1)} of ${fmt(x.prod,1)} (${fmt(x.share*100,0)}%).${x.op>0?` You paid ${fmt((x.prod-x.sold)*x.op,1)} operating costs for the ${fmt(x.prod-x.sold,1)} unsold units for nothing.`:""}`));
+        :L(`${nm}: trh potřeboval jen část nabídky, prodali jste ${fmt(x.sold,2)} z ${fmt(x.prod,2)} (${fmt(x.share*100,0)} %).${x.op>0?` Za neprodanou část (${fmt(x.prod-x.sold,2)}) jste zaplatili provozní náklad ${fmt((x.prod-x.sold)*x.op,2)} zbytečně.`:""}`,`${nm}: the market needed only part of the offer; you sold ${fmt(x.sold,2)} of ${fmt(x.prod,2)} (${fmt(x.share*100,0)}%).${x.op>0?` You paid ${fmt((x.prod-x.sold)*x.op,2)} operating costs for the unsold part (${fmt(x.prod-x.sold,2)}) for nothing.`:""}`));
       const idle=x.own-x.offered-(x.t===3&&res.outage?.planned?num(res.outage.hit[i]):0);
       if(idle>0&&(x.t>=3||x.lf>0)&&res.price-x.op>0&&(res.shortage||x.share>=.999)) tips.push(res.shortage
-        ?L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při nedostatku se prodá všechno, vydělaly by asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. In a shortage everything sells; they would have earned about ${gain(idle)}.`)
-        :L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při ceně ${fmt(res.price)} by se nejspíš prodaly se ziskem asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. At a price of ${fmt(res.price)} they would probably have sold for a profit of about ${gain(idle)}.`));
+        ?L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při nedostatku se prodá všechno, výdělek by byl asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. In a shortage everything sells; they would have earned about ${gain(idle)}.`)
+        :L(`${nm}: ${fmt(idle)} ${jed(idle)} jste nenasadili. Při ceně ${fmt(res.price)} by se nejspíš prodaly, výdělek asi ${gain(idle)}.`,`${nm}: you did not deploy ${fmt(idle)} ${unitEn(idle)}. At a price of ${fmt(res.price)} they would probably have sold for a profit of about ${gain(idle)}.`));
     });
   }
   const table=rows?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>${L("Zdroj","Source")}</th><th>${L("Nasazeno","Deployed")}</th><th>${L("Prodáno","Sold")}</th><th>${L("Zisk","Profit")}</th></tr></thead><tbody>
@@ -886,7 +890,7 @@ function teamGameHTML(doneR,i){
 
 /* ----- Settings ----- */
 function lfCell(vals){const a=vals.reduce((s,v)=>s+num(v),0)/Math.max(1,vals.length);
-  return `<td>${fmt(a*100,0)} %<br><span class="note">${fmt(Math.round(a*8760/10)*10,0)} h</span></td>`}
+  return `<td>${pct(a)}<br><span class="note">${fmt(Math.round(a*8760/10)*10,0)} h</span></td>`}
 function noAsk(){try{return localStorage.getItem("mo-settings-noask")==="1"}catch(e){return false}}
 function viewSettings(){
   const c=S.cfg, A=S.actuals?.lf, lockN=c.phase!=="nakup";
@@ -923,7 +927,7 @@ function viewSettings(){
   ${c.rounds.map((R,r)=>`<tr><td>${RN(r)}${closed(r)?` <span class="status">${L("uzavřeno","closed")}</span>`:""}</td>
     <td><input type="text" id="s-m-${r}" data-in="round" data-f="month" data-r="${r}" value="${esc(R.month)}" style="width:110px"></td>
     <td><input type="text" id="s-pd-${r}" data-in="round" data-f="part" data-r="${r}" value="${esc(R.part)}" style="width:100px"></td>
-    <td><select id="s-ev-${r}" data-in="event" data-r="${r}">${Object.entries(EVENTS).map(([k,E])=>`<option value="${k}" ${(R.event||"none")===k?"selected":""}>${E.name}</option>`).join("")}</select></td>
+    <td><select id="s-ev-${r}" data-in="event" data-r="${r}" ${closed(r)?"disabled":""}>${Object.entries(EVENTS).map(([k,E])=>`<option value="${k}" ${(R.event||"none")===k?"selected":""}>${E.name}</option>`).join("")}</select></td>
     <td><input type="number" step="0.1" id="s-d-${r}" data-in="round" data-f="demand" data-r="${r}" value="${R.demand}"></td>
     ${[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-f-${r}-${k}" data-in="fc" data-r="${r}" data-k="${k}" value="${R.forecast[k]}"></td>`).join("")}
     ${A?[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-a-${r}-${k}" data-in="act" data-r="${r}" data-k="${k}" value="${A[r]?.[k]??0}"></td>`).join(""):""}
@@ -932,8 +936,8 @@ function viewSettings(){
     ${[0,1,2].map(k=>lfCell(c.rounds.map(R=>R.forecast[k]))).join("")}${A?[0,1,2].map(k=>lfCell(c.rounds.map((_,r)=>A[r]?.[k]??0))).join(""):""}</tr></tfoot></table>
   <p class="note">${L("Pro srovnání typický rok v Česku a Německu: FVE asi 1 050 h (12 %), vítr na pevnině asi 2 000 h (23 %), vítr na moři asi 3 300 h (38 %). Výchozí nastavení dává FVE záměrně o něco víc, asi 1 300 h.","For comparison, a typical year in Czechia and Germany: solar about 1,050 h (12%), onshore wind about 2,000 h (23%), offshore wind about 3,300 h (38%). The defaults deliberately give solar a little more, about 1,300 h.")}</p>
   <p class="note">${L("Měsíce a části dne piš česky (Leden, poledne…), v angličtině se přeloží samy.","Enter months and times of day in Czech (Leden, poledne…); they are translated automatically in English.")}</p>
-  <div class="row" style="margin-top:10px"><button class="btn ${S.defArm?"danger":"ghost"}" data-act="loadDefaults">${S.defArm?L("Opravdu přepsat nastavení výchozími hodnotami","Really overwrite the settings with the defaults"):L(`Načíst výchozí nastavení pro ${c.nTeams} týmů`,`Load default settings for ${c.nTeams} teams`)}</button>
-  <span class="note">${L(`Přepíše kola (měsíce, části dne, poptávku, předpovědi, skutečné počasí, události), provozní náklady, ceny a cenu při nedostatku výchozí kalibrací. Poptávka se přepočte na ${c.nTeams} týmů (pro 4 týmy ${BASE_DEMAND.join(", ")}). Uzavřená kola zůstanou, investice se mění jen ve fázi nákupu.`,
+  <div class="row" style="margin-top:10px"><button class="btn ${S.defArm?"danger":"ghost"}" data-act="loadDefaults">${S.defArm?L("Opravdu přepsat nastavení výchozími hodnotami","Really overwrite the settings with the defaults"):L(`Načíst výchozí nastavení pro ${c.nTeams} ${tymy(c.nTeams)}`,`Load default settings for ${c.nTeams} teams`)}</button>
+  <span class="note">${L(`Přepíše kola (měsíce, části dne, poptávku, předpovědi, skutečné počasí, události), provozní náklady, ceny a cenu při nedostatku výchozí kalibrací. Poptávka se přepočte na ${c.nTeams} ${tymy(c.nTeams)} (pro 4 týmy ${BASE_DEMAND.join(", ")}). Uzavřená kola zůstanou, investice se mění jen ve fázi nákupu.`,
     `Overwrites the rounds (months, times of day, demand, forecasts, actual weather, events), operating costs, prices and shortage price with the default calibration. Demand is scaled to ${c.nTeams} teams (${BASE_DEMAND.join(", ")} for 4 teams). Closed rounds stay; investment costs change only during buying.`)}</span></div>
   <p class="note">${L("Skutečné load factory vidí jen moderátor. Týmům se ukážou až po uzavření kola.","Only the moderator sees the actual load factors. Teams see them after the round closes.")}</p></div>
   ${simSection()}
@@ -982,7 +986,7 @@ function simRun(){
   res.base=base; S.sim=res; render();
 }
 function simHTML(R){
-  const c=S.cfg, nR=c.rounds.length, pct=x=>fmt(x*100,0)+" %";
+  const c=S.cfg, nR=c.rounds.length;
   const vals=R.perB.filter(x=>x!=null), mean=vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.length);
   const off=x=>x!=null&&mean>0&&Math.abs(x-mean)/mean>.25;
   const verdict=(ok,txt)=>`<li class="${ok?"ok":"warn"}">${ok?"✓":"✗"} ${txt}</li>`;
@@ -1058,7 +1062,7 @@ async function onChange(el){
       if(d.f==="nTeams"){const n=Math.max(2,Math.min(30,Math.round(num(v))));const t=c.teams.slice(0,n);while(t.length<n)t.push("Tým "+(t.length+1));
         if(S.role!=="mod"&&S.role>=n)S.role="mod";
         const rs=c.rounds.map(R=>Object.assign({},R,{demand:round1(num(R.demand)*n/c.nTeams)}));
-        await saveCfg({nTeams:n,teams:t,rounds:rs}); toast(L(`Hra je nastavená pro ${n} týmů, poptávka přepočítána.`,`The game is set for ${n} teams, demand rescaled.`)); return}
+        await saveCfg({nTeams:n,teams:t,rounds:rs}); toast(L(`Hra je nastavená pro ${n} ${tymy(n)}, poptávka přepočítána.`,`The game is set for ${n} teams, demand rescaled.`)); return}
       if(d.f==="editAfter") return saveCfg({editAfter:Math.max(1,Math.min(c.rounds.length-1,Math.round(num(v))))});
       return saveCfg({[d.f]:num(v)});
     }else if(d.in==="tech"){
@@ -1105,7 +1109,7 @@ async function act(a,el){
       if(portCheck(nu,old)){units.push(old);kept++} else units.push(nu)}
     await Store.set("hidden/portfolios",{units}); S.frozen={units};
     for(let i=0;i<n;i++) await writeTeam(i,{port:units[i],basePort:units[i]});
-    await saveCfg({editWindow:false}); toast(kept?L(`Úpravy platí. ${kept} portfolií zůstalo beze změny.`,`Adjustments applied. ${kept} portfolios stayed unchanged.`):L("Úpravy platí.","Adjustments applied.")); location.hash="#kolo";
+    await saveCfg({editWindow:false}); toast(kept?L(`Úpravy platí. Portfolií beze změny (úprava nesplnila pravidla): ${kept}.`,`Adjustments applied. ${kept} portfolios stayed unchanged.`):L("Úpravy platí.","Adjustments applied.")); location.hash="#kolo";
   }else if(a==="close"){
     S.autoFired=+el.dataset.r; await closeRound(+el.dataset.r);
   }else if(a==="next"){S.view=null; await saveCfg({current:Math.min(c.current+1,c.rounds.length-1),roundEndsAt:null})}
@@ -1132,6 +1136,8 @@ async function act(a,el){
   else if(a==="closeSettings"){try{localStorage.removeItem("mo-settings-noask")}catch(e){} S.settingsOpen=false; S.sim=null; render()}
   else if(a==="exitPlayer"){S.player=false;S.playerTeam=null;try{sessionStorage.removeItem("mo-player");sessionStorage.removeItem("mo-pteam")}catch(e){}; location.hash=""; render()}
   else if(a==="reopen"){
+    if(S.reopenArm!==+el.dataset.r){S.reopenArm=+el.dataset.r;render();setTimeout(()=>{S.reopenArm=null;render()},5000);return}
+    S.reopenArm=null; S.autoFired=null; S.manualRound=null;
     const r=+el.dataset.r, results=Object.assign({},c.results), stg=Object.assign({},c.stage); Object.keys(results).forEach(k=>{if(+k>=r){delete results[k];delete stg[k]}});
     S.view=r; await saveCfg({results,stage:stg,current:r,roundEndsAt:null});
   }else if(a==="loadDefaults"){
@@ -1143,7 +1149,7 @@ async function act(a,el){
     const patch={rounds:rs, op:d.op, price:d.price, shortagePrice:d.shortagePrice};
     if(c.phase==="nakup") patch.invest=d.invest;
     await saveCfg(patch); S.actuals={lf}; await Store.set("hidden/actuals",{lf}); S.sim=null;
-    toast(L(`Načteno výchozí nastavení pro ${c.nTeams} týmů.`,`Default settings for ${c.nTeams} teams loaded.`));
+    toast(L(`Načteno výchozí nastavení pro ${c.nTeams} ${tymy(c.nTeams)}.`,`Default settings for ${c.nTeams} teams loaded.`));
   }else if(a==="reset"){
     if(!S.resetArm){S.resetArm=true;render();setTimeout(()=>{S.resetArm=false;render()},5000);return}
     S.resetArm=false;
@@ -1198,6 +1204,16 @@ function deployMax(r,i,k,own){
   const c=S.cfg, n=num(own[k]); if(k!==3||c.rounds[r]?.event!=="planned") return n;
   const o=c.planned?.[r]; return o?Math.max(0,n-num(o.hit[i])):0;
 }
+// a device that picks its team after buying closed (new phone, second member) has no portfolio yet:
+// the moderator copies the frozen portfolio into every team device so it can deploy
+let baseBusy=false;
+async function ensureBasePorts(){
+  const c=S.cfg; if(!isMod()||!c||c.phase!=="hra"||!S.frozen||baseBusy) return;
+  const todo=Object.entries(S.entries).filter(([id,d])=>!id.startsWith("t-")&&typeof d.team==="number"&&d.team<c.nTeams&&S.frozen.units[d.team]
+    &&JSON.stringify(d.basePort)!==JSON.stringify(S.frozen.units[d.team]));
+  if(!todo.length) return;
+  baseBusy=true; try{for(const [id,d] of todo) await Store.set("entries/"+id,Object.assign({},d,{basePort:S.frozen.units[d.team]}))}catch(e){}finally{baseBusy=false}
+}
 let planBusy=false;
 async function ensurePlanned(){
   const c=S.cfg; if(!isMod()||!c||c.phase!=="hra"||c.editWindow||planBusy||!S.frozen) return;
@@ -1220,7 +1236,7 @@ setInterval(()=>{
   const left=S.cfg.roundEndsAt?S.cfg.roundEndsAt-Date.now():null;
   document.querySelectorAll("[data-cd]").forEach(el=>{el.textContent=cdText(); el.classList.toggle("over",left!=null&&left<=0); el.classList.toggle("warnt",left!=null&&left>0&&left<=20000)});
   const exp=deadlinePassed(); if(exp!==S.wasExpired){S.wasExpired=exp; render(); maybeAutoReveal()}
-  ensurePlanned();
+  ensurePlanned(); ensureBasePorts();
 },250);
 function drawQR(){
   if(typeof QRCode==="undefined") return;
@@ -1243,7 +1259,8 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
     if(snap&&snap.metadata&&snap.metadata.fromCache&&!d)return;
     clearTimeout(slow); S.cfgLoaded=true;
     if(d&&!d.phase) d=Object.assign({},d,{phase:"nakup",editWindow:false,editAfter:4,editLimit:8,results:{},current:0});
-    if(d) d=Object.assign({timerSec:120,autoReveal:true,roundEndsAt:null},d);
+    if(d) d=Object.assign({timerSec:120,autoReveal:true,roundEndsAt:null,editAfter:4,editLimit:8,stage:{},planned:{},results:{}},d);
+    if(d) d.results=Object.fromEntries(Object.entries(d.results||{}).map(([k,x])=>[k,Object.assign({priceLevels:d.price.slice(),team:[],lf:[...(d.rounds[k]?.forecast||[1,1,1]),1,1,1]},x)]));
     if(d&&d.rounds.every(R=>R.event===undefined)) d=Object.assign({},d,{rounds:d.rounds.map((R,i)=>Object.assign({},R,{event:DEFAULT_EVENTS[i]||"none"}))});
     S.cfg=d;
     if(d&&typeof S.role==="number"&&S.role>=d.nTeams)S.role="mod";

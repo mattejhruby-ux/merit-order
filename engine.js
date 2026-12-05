@@ -85,7 +85,8 @@ function clearRound(cfg, r, lf, allocs, ports, outage){
     return {energy:round3(energy),rev:round3(rev),cost:round3(cost),profit:round3(rev-cost)};
   });
   return {demand, lf:LF, supply:supply.map(round3), dispatch:dispatch.map(round3), total:round3(total),
-          price, marginal, shortage, team, priceLevels:P.price.slice(), ev:P.ev, outage:outage||null};
+          price, marginal, shortage, team, priceLevels:P.price.slice(), op:P.op.slice(), ev:P.ev, outage:outage||null,
+          off, own:Array.from({length:n},(_,i)=>T.map(t=>num(ports[i]?.[t])))};
 }
 
 function outageCount(total,kind,rng){const [lo,hi]=NUCLEAR_OUTAGE[kind]; return Math.min(total,Math.round(total*(lo+rng()*(hi-lo))))}

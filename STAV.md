@@ -1,6 +1,20 @@
 # Stav projektu
 
-## Finální verze 1.1 (5. 12. 2026) — zakonzervováno
+## Finální verze 1.2 (5. 12. 2026) — zakonzervováno
+
+Verze 1.2 (tag `v1.2`) má stejnou kalibraci jako 1.1 a opravuje chyby z celkové kontroly: celá hra odehraná
+v lokálním režimu (4 týmy, 8 kol, všechny události, úpravy portfolií, znovuotevření kola, CZ i EN) a nezávislá
+kontrola kódu. Opraveno hlavně:
+- druhé zařízení týmu (nový telefon, další člen) po uzavření nákupu nevidělo elektrárny a odeslalo nuly;
+  moderátorský prohlížeč mu teď portfolio doplní sám,
+- výsledky uložené staršími verzemi (bez `lf`, `priceLevels`, se starým počtem týmů, bez `editAfter`) už
+  nerozbijí vykreslení,
+- uzavřená kola si pamatují nasazení, portfolia a provozní náklady, takže vysvětlení u hráčů sedí i po
+  úpravě portfolií nebo po načtení výchozího nastavení; událost uzavřeného kola nejde změnit,
+- „Znovu otevřít kolo“ chce druhé potvrzení a po něm se trh zase uzavírá sám,
+- zdroj s cenou 0 je v grafech vidět, týmu, který nic nenabídl, to hra řekne, opravená čeština a angličtina.
+
+## Verze 1.1 (5. 12. 2026)
 
 Hra je odehraná naostro a uzavřená jako verze 1.1, v gitu označená tagem `v1.1` (předchozí `v1.0`).
 Oproti 1.0 jsou vrácené původní nabídky OZE (1) a provozní náklad plynu (2), které se změnily s kalibrací
@@ -30,7 +44,7 @@ Otevřené body pro případné pokračování:
 - FVE a offshore vycházejí nejvýhodněji (3,4–3,6),
 - chybí zámek proti dvěma současně otevřeným moderátorům.
 
-Návrat k verzi: `git checkout v1.1` (jen pro prohlédnutí) nebo nová větev `git switch -c oprava v1.1`.
+Návrat k verzi: `git checkout v1.2` (jen pro prohlédnutí) nebo nová větev `git switch -c oprava v1.2`.
 Podrobná historie kalibrace je níže a na konci souboru.
 
 ## 5. 12. 2026 (noc) — odstávky jádra

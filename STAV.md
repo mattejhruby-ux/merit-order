@@ -1,8 +1,39 @@
 # Stav projektu
 
+## 5. 12. 2026
+
+Návrh kalibrace zapsaný do výchozích parametrů hry (`engine.js`) a do pravidel doplněná věta,
+proč OZE nabízí za 0. Platí pro **nově založenou hru**; rozehraná hra si drží svoje nastavení.
+Otevřené body beze změny: provozní náklad plynu, nedostatek 1,3 kola u náhodných portfolií.
+
 ## 3. 12. 2026
 
-Hotovo (zatím jen lokálně, nenahráno):
+### Návrh kalibrace (v testeru tlačítko „Návrh kalibrace 12/2026“)
+
+| | FVE | Onshore | Offshore | Jádro | Uhlí | Plyn |
+|---|---|---|---|---|---|---|
+| investice (dnes) | 1,5 (1) | 2,5 (2) | 4 (3) | 8 (7) | 4,5 (5) | 2,5 (4) |
+| provozní náklad (dnes) | 0 | 0 | 0 | 0,2 | 1 | **1** (2) |
+| nabídková cena (dnes) | **0** (1) | **0** (1) | **0** (1) | 2 | 2,5 | 3 |
+
+Dál: cena při nedostatku 7 (dnes 3); kola I a VII přesunutá na večerní špičku (Leden večer, Říjen večer);
+poptávka pro 4 týmy 25/23/20/15/19/21/23/25; reálnější vytížení OZE (onshore v průměru asi 25 %).
+
+Principy: OZE má nulový mezní náklad, při přebytku slunce a větru srazí cenu k nule (kanibalizace);
+pevné zdroje se zaplatí ve špičce a při nedostatku (cena 7); plyn je flexibilní, proto levný provoz
+v pohotovosti. Sporný bod k debatě: provozní náklad plynu 1 je nízký; při 1,5–2 plyn v testu prodělává,
+protože jako poslední zdroj se prodá jen zčásti a provoz platí za celé nasazení.
+
+Výsledky (6 týmů, náhodné počasí, nominace napůl plná/rozumná):
+- hromadný test, náhodná portfolia: zisk na jednotku rozpočtu FVE 3,27 · onshore 3,01 · offshore 3,04 ·
+  jádro 3,33 · uhlí 3,16 · plyn 2,25; žádná technologie nevyhrává víc než 1,3× častěji, než odpovídá podílu;
+  vedoucí po kole IV nevyhraje ve 48 % her; nedostatek 1,3 kola na hru (cíl 1, nesplněno: náhodná
+  portfolia mívají málo pevných zdrojů na večer),
+- rovnováha trhu: mix FVE 18 · onshore 11 · offshore 12 · jádro 30 · uhlí 12 · plyn 17 %, výnosy se liší
+  o 10 %, nedostatek 0,6 kola na hru; ceny 0 až 7, nejčastěji 3,
+- při čistě „rozumné“ nominaci je FVE ještě zvýhodněná (2× častější výhra).
+
+Hotovo a nahráno (commit 94877fd):
 - výpočet trhu vyčleněný do `engine.js`, hra i tester počítají stejným kódem,
 - `tester.html`: parametry, jedna hra s portfolii, hromadný test vyváženosti; přehraná hra s kolegou
   sedí přesně (týmy bez jádra na desetinu bodu, jádro se liší jen náhodnou odstávkou),

@@ -4,7 +4,7 @@
    Technology order everywhere: 0 solar, 1 onshore wind, 2 offshore wind, 3 nuclear, 4 coal, 5 gas. */
 
 const NTECH = 6;
-const BASE_DEMAND = [27,25,24,22,20,23,25,26];              // demand per round for 4 teams
+const BASE_DEMAND = [25,23,20,15,19,21,23,25];              // demand per round for 4 teams
 const DEFAULT_EVENTS = {1:"nuclear",4:"heat",6:"co2"};
 const NUCLEAR_OUTAGE_MAX = 0.4; // random outage hits 1 unit up to 40 % of all installed nuclear units
 // ante = announced before gate closure, post = revealed only after it
@@ -17,19 +17,20 @@ const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?
 function defaultConfig(n){
   n = n || 4;
   const months=["Leden","Březen","Květen","Červen","Červenec","Srpen","Říjen","Prosinec"];
-  const parts=["poledne","ráno","odpoledne","noc","poledne","ráno","odpoledne","ráno"];
-  const fs=[.05,.2,.4,0,.85,.3,.2,.05], fon=[.4,.3,.2,.5,.05,.3,.4,.6], fof=[.65,.35,.4,.5,.1,.4,.55,.6];
+  const parts=["večer","ráno","odpoledne","noc","poledne","ráno","večer","ráno"];
+  const fs=[0,.15,.5,0,.7,.25,0,.03], fon=[.38,.3,.18,.25,.12,.15,.3,.4], fof=[.58,.45,.3,.4,.2,.25,.48,.6];
   return {
-    title:"Merit order", nTeams:n, budget:40, shortagePrice:3, current:0,
+    title:"Merit order", nTeams:n, budget:40, shortagePrice:7, current:0,
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
     teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
-    invest:[1,2,3,7,5,4], op:[0,0,0,.2,1,2], price:[1,1,1,2,2.5,3],
+    // calibration 12/2026: renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price
+    invest:[1.5,2.5,4,8,4.5,2.5], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
     rounds:months.map((m,i)=>({month:m, part:parts[i], demand:round1(BASE_DEMAND[i]*n/4), forecast:[fs[i],fon[i],fof[i]], event:DEFAULT_EVENTS[i]||"none"})),
     results:{}
   };
 }
 function defaultActuals(){
-  const as=[.03,.17,.27,0,.74,.31,.12,.06], aon=[.44,.38,.15,.45,.18,.04,.38,.51], aof=[.58,.46,.30,.51,.21,.15,.41,.52];
+  const as=[0,.1,.42,0,.76,.3,0,.02], aon=[.45,.22,.2,.3,.06,.1,.36,.33], aof=[.62,.38,.33,.44,.15,.2,.52,.5];
   return {lf:as.map((_,i)=>[as[i],aon[i],aof[i]])};
 }
 

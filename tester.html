@@ -67,6 +67,7 @@ details>summary{cursor:pointer;font-weight:650}
     <label>Rozpočet <input type="number" id="budget" step="1"></label>
     <label>Cena při nedostatku <input type="number" id="shortagePrice" step="0.1"></label>
     <button class="btn ghost" id="resetDefaults">Výchozí hodnoty hry</button>
+    <button class="btn ghost" id="loadProposal">Návrh kalibrace 12/2026</button>
   </div>
   <p class="note">Změna počtu týmů přepočítá poptávku ve stejném poměru jako ve hře.</p>
   <h3>Technologie</h3>
@@ -122,6 +123,21 @@ details>summary{cursor:pointer;font-weight:650}
     <button class="btn" id="run2">Spustit test</button>
   </div>
   <div id="out2"></div>
+</div>
+
+<h2>4. Rovnováha trhu</h2>
+<div class="panel">
+  <p>Hledá mix elektráren, ke kterému by trh časem dospěl: technologie, které vydělávají víc, si týmy kupují víc,
+    a ty, které vydělávají míň, ubývají, dokud se výnosy nevyrovnají. Technologicky neutrální hra je taková,
+    kde se v rovnováze uplatní všechny zdroje a žádný nepřevládne.</p>
+  <div class="row">
+    <label>Nominace <select id="strat4"><option value="full">všichni plná</option><option value="rational">všichni rozumná</option><option value="mixed" selected>napůl</option></select></label>
+    <label>Kroků <input type="number" id="iters4" value="20" min="5" max="60" style="width:70px"></label>
+    <label>Semínko <input type="number" id="seed4" value="2026" style="width:90px"></label>
+    <button class="btn" id="run4">Najít rovnováhu</button>
+  </div>
+  <p class="note">Počasí je náhodné kolem předpovědi, události jsou zapnuté. Každý tým má portfolio blízké rovnovážnému mixu s náhodnou odchylkou.</p>
+  <div id="out4"></div>
 </div>
 
 </main>
@@ -186,17 +202,37 @@ $("exportBtn").onclick=()=>{
   $("jsonBox").value=JSON.stringify({nTeams:c.nTeams,budget:c.budget,shortagePrice:c.shortagePrice,invest:c.invest,op:c.op,price:c.price,
     rounds:c.rounds.map(R=>({month:R.month,part:R.part,demand:R.demand,forecast:R.forecast,event:R.event})),actuals:S.actuals.lf,sigma:S.sigma},null,1);
 };
+function loadParams(j){
+  const c=defaultConfig(j.nTeams||S.cfg.nTeams);
+  ["budget","shortagePrice","invest","op","price"].forEach(f=>{if(j[f]!=null)c[f]=j[f].slice?j[f].slice():j[f]});
+  if(!Array.isArray(j.rounds)||!Array.isArray(j.actuals)||j.rounds.length!==j.actuals.length) throw new Error("chybí kola nebo skutečné počasí");
+  c.rounds=j.rounds.map(R=>({month:R.month,part:R.part,demand:num(R.demand),forecast:R.forecast.map(num),event:R.event||"none"}));
+  S.cfg=c; S.actuals={lf:j.actuals.map(a=>a.map(num))}; if(j.sigma)S.sigma=j.sigma.map(num);
+  while(S.ports.length<c.nTeams){S.ports.push(Array(6).fill(0));S.strats.push("full")}
+  S.ports.length=c.nTeams; S.strats.length=c.nTeams;
+  renderParams(); renderPorts();
+}
+/* Calibration proposal, December 2026. Values are for 4 teams; loadProposal rescales demand to the current team count.
+   - renewables bid 0 (zero marginal cost), so a sunny or windy surplus pushes the price down (cannibalisation)
+   - shortage price 7 (scarcity rent pays for firm capacity)
+   - gas: operating cost 1, a flexible plant is cheap to keep on standby; investment 2.5
+   - two winter/autumn rounds moved to the evening peak (no sun, high demand)
+   - realistic load factors; onshore wind about 25 % on average */
+const PROPOSAL={nTeams:4,budget:40,shortagePrice:7,invest:[1.5,2.5,4,8,4.5,2.5],op:[0,0,0,.2,1,1],price:[0,0,0,2,2.5,3],
+  rounds:[
+    {month:"Leden",part:"večer",demand:25,forecast:[0,.38,.58],event:"none"},
+    {month:"Březen",part:"ráno",demand:23,forecast:[.15,.3,.45],event:"nuclear"},
+    {month:"Květen",part:"odpoledne",demand:20,forecast:[.5,.18,.3],event:"none"},
+    {month:"Červen",part:"noc",demand:15,forecast:[0,.25,.4],event:"none"},
+    {month:"Červenec",part:"poledne",demand:19,forecast:[.7,.12,.2],event:"heat"},
+    {month:"Srpen",part:"ráno",demand:21,forecast:[.25,.15,.25],event:"none"},
+    {month:"Říjen",part:"večer",demand:23,forecast:[0,.3,.48],event:"co2"},
+    {month:"Prosinec",part:"ráno",demand:25,forecast:[.03,.4,.6],event:"none"}],
+  actuals:[[0,.45,.62],[.1,.22,.38],[.42,.2,.33],[0,.3,.44],[.76,.06,.15],[.3,.1,.2],[0,.36,.52],[.02,.33,.5]],
+  sigma:[.08,.12,.10]};
+$("loadProposal").onclick=()=>{const n=S.cfg.nTeams, j=clone(PROPOSAL); j.nTeams=n; j.rounds.forEach(R=>R.demand=round1(R.demand*n/4)); loadParams(j)};
 $("importBtn").onclick=()=>{
-  try{
-    const j=JSON.parse($("jsonBox").value), c=defaultConfig(j.nTeams||S.cfg.nTeams);
-    ["budget","shortagePrice","invest","op","price"].forEach(f=>{if(j[f]!=null)c[f]=j[f]});
-    if(!Array.isArray(j.rounds)||!Array.isArray(j.actuals)||j.rounds.length!==j.actuals.length) throw new Error("chybí kola nebo skutečné počasí");
-    c.rounds=j.rounds.map(R=>({month:R.month,part:R.part,demand:num(R.demand),forecast:R.forecast.map(num),event:R.event||"none"}));
-    S.cfg=c; S.actuals={lf:j.actuals.map(a=>a.map(num))}; if(j.sigma)S.sigma=j.sigma.map(num);
-    while(S.ports.length<c.nTeams){S.ports.push(Array(6).fill(0));S.strats.push("full")}
-    S.ports.length=c.nTeams; S.strats.length=c.nTeams;
-    renderParams(); renderPorts();
-  }catch(err){alert("Import se nepovedl: "+err.message)}
+  try{ loadParams(JSON.parse($("jsonBox").value)); }catch(err){alert("Import se nepovedl: "+err.message)}
 };
 
 /* ---------- portfolios ---------- */
@@ -341,6 +377,55 @@ $("run2").onclick=()=>{
     TECH.map((t,k)=>`<tr><td>${sw(k)}${t.cs}</td><td><b>${perB[k]==null?"–":fmt(perB[k])}</b></td><td style="width:60%">${perB[k]==null?"":`<div class="bar ${perB[k]<0?"neg":""}" style="width:${Math.abs(perB[k])/mpb*100}%;background:var(${t.color})"></div>`}</td></tr>`).join("")}</tbody></table>
   <h3>Výsledná cena v jednotlivých kolech (podíl her)</h3><div class="scroll"><table><thead><tr><th>Kolo</th>${levels.map(l=>`<th>${l==="short"?"nedostatek":"cena "+fmt(num(l))}</th>`).join("")}</tr></thead><tbody>${
     c.rounds.map((R,r)=>`<tr><td>${ROMAN[r]} ${R.month}, ${R.part}${R.event!=="none"&&opts.events?` <span class="note">(${EVENT_NAMES[R.event].split(" (")[0]})</span>`:""}</td>${levels.map(l=>{const v=(priceTab[r][l]||0)/N;return `<td class="${l==="short"&&v>.5?"warn":""}">${v?pct(v):""}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+};
+
+/* ---------- market equilibrium ---------- */
+// portfolio around budget shares m (sum 1) with lognormal noise; the whole budget is spent
+function mixPortfolio(cfg,m,rng){
+  const inv=cfg.invest.map(Number), b=num(cfg.budget);
+  let s=m.map(x=>x*Math.exp(0.5*gauss(rng))); const sum=s.reduce((a,x)=>a+x,0); s=s.map(x=>x/sum);
+  const u=s.map((x,t)=>inv[t]>0?Math.floor(x*b/inv[t]+rng()*0.999):0);
+  let left=b-u.reduce((a,x,t)=>a+x*inv[t],0);
+  while(left<-1e-9){const ok=[0,1,2,3,4,5].filter(t=>u[t]>0); const t=ok[Math.floor(rng()*ok.length)]; u[t]--; left+=inv[t]}
+  for(;;){const ok=[0,1,2,3,4,5].filter(t=>inv[t]>0&&inv[t]<=left+1e-9&&s[t]>0.02); if(!ok.length)break;
+    let x=rng()*ok.reduce((a,t)=>a+s[t],0), pick=ok[ok.length-1]; for(const t of ok){x-=s[t]; if(x<=0){pick=t;break}} u[pick]++; left-=inv[pick]}
+  return u;
+}
+function playMix(c,m,N,mode,rng){
+  const n=c.nTeams, opts={weather:"random",events:true,sigma:S.sigma}, techP=Array(6).fill(0), techI=Array(6).fill(0), prices={};
+  let short=0;
+  for(let g=0;g<N;g++){
+    const ports=Array.from({length:n},()=>mixPortfolio(c,m,rng)), strats=ports.map(()=>mode==="mixed"?(rng()<.5?"full":"rational"):mode);
+    const sim=simulate(c,S.actuals,ports,strats,opts,rng);
+    for(let t=0;t<6;t++){techP[t]+=sim.techProfit[t];techI[t]+=sim.techInv[t]}
+    sim.rounds.forEach(x=>{if(x.res.shortage)short++; const k=x.res.shortage?"short":String(x.res.price); prices[k]=(prices[k]||0)+1});
+  }
+  return {perB:techP.map((p,t)=>techI[t]>0?p/techI[t]:0), short:short/N, prices, rounds:N*c.rounds.length};
+}
+$("run4").onclick=()=>{
+  const c=S.cfg, mode=$("strat4").value, its=Math.max(5,Math.min(60,Math.round(num($("iters4").value)))), rng=mulberry32(num($("seed4").value));
+  let m=Array(6).fill(1/6);
+  for(let it=0;it<its;it++){
+    const r=playMix(c,m,150,mode,rng), mean=r.perB.reduce((a,x,t)=>a+x*m[t],0);
+    m=m.map((x,t)=>Math.max(0.005,x*Math.exp(0.8*(r.perB[t]-mean)/Math.max(Math.abs(mean),0.5))));
+    const s=m.reduce((a,x)=>a+x,0); m=m.map(x=>x/s);
+  }
+  const r=playMix(c,m,400,mode,rng), active=[0,1,2,3,4,5].filter(t=>m[t]>=.03);
+  const pa=active.map(t=>r.perB[t]), spread=pa.length?(Math.max(...pa)-Math.min(...pa))/Math.max(.01,Math.abs(pa.reduce((a,x)=>a+x,0)/pa.length)):0;
+  const minShare=Math.min(...m), maxShare=Math.max(...m), mm=Math.max(...m), mpb=Math.max(.01,...r.perB.map(Math.abs));
+  const levels=Object.keys(r.prices).sort((a,b)=>a==="short"?1:b==="short"?-1:num(a)-num(b));
+  const verdict=(ok,txt)=>`<li class="${ok?"ok":"warn"}">${ok?"✓":"✗"} ${txt}</li>`;
+  $("out4").innerHTML=`<h3>Souhrn</h3><ul style="margin:4px 0 10px;padding-left:20px">
+    ${verdict(minShare>=.05,`V rovnováze se uplatní všechny technologie (nejmenší podíl ${pct(minShare)}, cíl: aspoň 5 %)`)}
+    ${verdict(maxShare<=.4,`Žádná technologie nepřevládne (největší podíl ${pct(maxShare)}, cíl: nejvýš 40 %)`)}
+    ${verdict(spread<=.2,`Výnosy uplatněných technologií se liší o ${pct(spread)} (cíl: nejvýš 20 %; jinak rovnováha ještě nedoběhla, přidejte kroky)`)}
+    ${verdict(r.short<=1,`Nedostatek výroby v průměru v ${fmt(r.short,1)} kolech na hru (cíl: nejvýš 1)`)}
+  </ul>
+  <h3>Rovnovážný mix (podíl rozpočtu) a zisk na jednotku rozpočtu</h3><table><thead><tr><th>Zdroj</th><th>Podíl rozpočtu</th><th style="width:30%"></th><th>Zisk na jednotku</th><th style="width:30%"></th></tr></thead><tbody>${
+    TECH.map((t,k)=>`<tr><td>${sw(k)}${t.cs}</td><td><b>${pct(m[k])}</b></td><td><div class="bar" style="width:${m[k]/mm*100}%;background:var(${t.color})"></div></td>
+      <td>${fmt(r.perB[k])}</td><td><div class="bar ${r.perB[k]<0?"neg":""}" style="width:${Math.abs(r.perB[k])/mpb*100}%;background:var(${t.color})"></div></td></tr>`).join("")}</tbody></table>
+  <h3>Výsledná cena (podíl všech kol)</h3><div class="scroll"><table><thead><tr>${levels.map(l=>`<th>${l==="short"?"nedostatek":"cena "+fmt(num(l))}</th>`).join("")}</tr></thead>
+    <tbody><tr>${levels.map(l=>`<td>${pct(r.prices[l]/r.rounds)}</td>`).join("")}</tr></tbody></table></div>`;
 };
 
 /* ---------- boot ---------- */

@@ -123,7 +123,11 @@ kódem jako hra, nic neukládá a do hry nezasahuje. Umí:
   a uložit si je jako JSON,
 - přehrát jednu hru se zadanými portfolii (předvolby, např. „hra s kolegou“) a strategií nasazení,
 - hromadný test: stovky her s náhodnými portfolii a počasím a souhrn, jestli je hra vyvážená
-  (počet kol s nedostatkem, která technologie vyhrává, zisk na jednotku rozpočtu, rozptyl cen).
+  (počet kol s nedostatkem, která technologie vyhrává, zisk na jednotku rozpočtu, rozptyl cen),
+- rovnováhu trhu: k jakému mixu elektráren by trh dospěl, kdyby týmy kupovaly víc toho, co vydělává;
+  ve technologicky neutrální hře se uplatní všechny zdroje,
+- tlačítko **Návrh kalibrace 12/2026** nahraje kalibraci z prosince 2026 (popis v `STAV.md`); od 5. 12. 2026
+  jsou to zároveň výchozí parametry nové hry.
 Parametry, které se v testeru osvědčí, se pak přepíšou do `defaultConfig` v `engine.js`.
 
 **Zkouška na vlastním počítači:** stačí otevřít `index.html` v prohlížeči. Bez souboru

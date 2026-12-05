@@ -1,5 +1,24 @@
 # Stav projektu
 
+## 5. 12. 2026 (odpoledne)
+
+- Tlačítko „Obnovit výchozí poptávku“ nahrazeno tlačítkem „Načíst výchozí nastavení pro N týmů“: načte celou
+  kalibraci (kola, události, počasí, náklady, ceny), poptávku přepočte na počet týmů; dosud se nová kalibrace
+  dostala jen do úplně nově založené hry.
+- FVE investice 1,5 → 1,7: při 8 a více týmech portfolia s převahou FVE vyhrávala 1,8–2,7× častěji.
+- Kontrola výchozího nastavení podle počtu týmů (1500 her, náhodná portfolia, nasazení napůl plné/rozumné,
+  skutečné / náhodné počasí):
+
+  | týmů | nedostatek (kol na hru) | nejvíc zvýhodněná technologie | zisk na jednotku rozpočtu |
+  |---|---|---|---|
+  | 4 | 1,9 / 1,8 | 1,4× | 3,0–3,6, plyn 2,5–3,0 |
+  | 6 | 1,5 / 1,4 | 1,4× | 3,0–3,5, plyn 2,7–2,9 |
+  | 8 | 1,3 / 1,2 | 1,4× | 2,9–3,4, plyn 2,6–2,9 |
+  | 12 | 1,1 / 0,9 | 1,5–1,9× | 2,8–3,3, plyn 2,6–3,1 |
+
+  Vítr je ve všech variantách mírně pod průměrem. Nesplněno: nedostatek u malých her (4–6 týmů); nižší
+  poptávka ho snižuje, ale pak prodělává plyn a vyhrává jádro, proto zůstala.
+
 ## 5. 12. 2026
 
 Návrh kalibrace zapsaný do výchozích parametrů hry (`engine.js`) a do pravidel doplněná věta,

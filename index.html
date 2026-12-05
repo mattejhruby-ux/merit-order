@@ -254,7 +254,7 @@ function authHTML(){
 function onDbError(e){ if(e&&e.code!=="revoked") toast(L("Data teď nejdou načíst (","Data cannot be loaded right now (")+(e.code||L("chyba","error"))+")."); }
 
 /* ---------- state ---------- */
-const S={sim:null, simOpts:{mode:"random",weather:"actual",strat:"mixed",games:500}, cfg:null, cfgLoaded:false, actuals:null, frozen:null, entries:{}, mine:null, view:null, drafts:{}, team:null, role:"mod", lastAnimated:null};
+const S={defArm:false, sim:null, simOpts:{mode:"random",weather:"actual",strat:"mixed",games:500}, cfg:null, cfgLoaded:false, actuals:null, frozen:null, entries:{}, mine:null, view:null, drafts:{}, team:null, role:"mod", lastAnimated:null};
 const Z=()=>[0,0,0,0,0,0];
 // entries/<id>: {team, name, nameAt, port, portAt, basePort, alloc:{r:units}, allocAt:{r:ts}, at}
 // id "t-<i>" is written by the moderator; any other id is a team rep's own private document
@@ -771,8 +771,9 @@ function viewSettings(){
     ${A?[0,1,2].map(k=>`<td><input type="number" step="0.01" id="s-a-${r}-${k}" data-in="act" data-r="${r}" data-k="${k}" value="${A[r]?.[k]??0}"></td>`).join(""):""}
   </tr>`).join("")}</tbody></table>
   <p class="note">${L("Měsíce a části dne piš česky (Leden, poledne…), v angličtině se přeloží samy.","Enter months and times of day in Czech (Leden, poledne…); they are translated automatically in English.")}</p>
-  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="scaleDemand">${L(`Obnovit výchozí poptávku pro ${c.nTeams} týmů`,`Reset default demand for ${c.nTeams} teams`)}</button>
-  <span class="note">${L(`Vrátí ruční úpravy poptávky na hodnoty z verze 2024 (${BASE_DEMAND.join(", ")} pro 4 týmy), přepočtené na aktuální počet týmů.`,`Resets manual demand edits to the 2024 values (${BASE_DEMAND.join(", ")} for 4 teams), scaled to the current number of teams.`)}</span></div>
+  <div class="row" style="margin-top:10px"><button class="btn ${S.defArm?"danger":"ghost"}" data-act="loadDefaults">${S.defArm?L("Opravdu přepsat nastavení výchozími hodnotami","Really overwrite the settings with the defaults"):L(`Načíst výchozí nastavení pro ${c.nTeams} týmů`,`Load default settings for ${c.nTeams} teams`)}</button>
+  <span class="note">${L(`Přepíše kola (měsíce, části dne, poptávku, předpovědi, skutečné počasí, události), provozní náklady, ceny a cenu při nedostatku výchozí kalibrací. Poptávka se přepočte na ${c.nTeams} týmů (pro 4 týmy ${BASE_DEMAND.join(", ")}). Uzavřená kola zůstanou, investice se mění jen ve fázi nákupu.`,
+    `Overwrites the rounds (months, times of day, demand, forecasts, actual weather, events), operating costs, prices and shortage price with the default calibration. Demand is scaled to ${c.nTeams} teams (${BASE_DEMAND.join(", ")} for 4 teams). Closed rounds stay; investment costs change only during buying.`)}</span></div>
   <p class="note">${L("Skutečné load factory vidí jen moderátor. Týmům se ukážou až po uzavření kola.","Only the moderator sees the actual load factors. Teams see them after the round closes.")}</p></div>
   ${simSection()}
   <h2>${L("Odkazy","Links")}</h2><div class="panel">
@@ -960,9 +961,16 @@ async function act(a,el){
   else if(a==="reopen"){
     const r=+el.dataset.r, results=Object.assign({},c.results), stg=Object.assign({},c.stage); Object.keys(results).forEach(k=>{if(+k>=r){delete results[k];delete stg[k]}});
     S.view=r; await saveCfg({results,stage:stg,current:r,roundEndsAt:null});
-  }else if(a==="scaleDemand"){
-    const rs=c.rounds.map((R,r)=>Object.assign({},R,{demand:round1((BASE_DEMAND[r]??R.demand)*c.nTeams/4)}));
-    await saveCfg({rounds:rs}); toast(L("Poptávka přepočítána.","Demand reset."));
+  }else if(a==="loadDefaults"){
+    if(!S.defArm){S.defArm=true;render();setTimeout(()=>{S.defArm=false;render()},5000);return}
+    S.defArm=false;
+    const d=defaultConfig(c.nTeams), A=defaultActuals().lf, old=S.actuals?.lf||[];
+    const rs=d.rounds.map((R,r)=>closed(r)&&c.rounds[r]?c.rounds[r]:R);
+    const lf=rs.map((_,r)=>closed(r)&&old[r]?old[r]:A[r]);
+    const patch={rounds:rs, op:d.op, price:d.price, shortagePrice:d.shortagePrice};
+    if(c.phase==="nakup") patch.invest=d.invest;
+    await saveCfg(patch); S.actuals={lf}; await Store.set("hidden/actuals",{lf}); S.sim=null;
+    toast(L(`Načteno výchozí nastavení pro ${c.nTeams} týmů.`,`Default settings for ${c.nTeams} teams loaded.`));
   }else if(a==="reset"){
     if(!S.resetArm){S.resetArm=true;render();setTimeout(()=>{S.resetArm=false;render()},5000);return}
     S.resetArm=false;

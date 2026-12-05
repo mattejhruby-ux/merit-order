@@ -24,7 +24,7 @@ function defaultConfig(n){
     phase:"nakup", editWindow:false, editAfter:4, editLimit:8, timerSec:120, autoReveal:true, roundEndsAt:null,
     teams:Array.from({length:n},(_,i)=>"Tým "+(i+1)),
     // calibration 12/2026: renewables bid 0 (no marginal cost), firm capacity is paid by the shortage price
-    invest:[1.5,2.5,4,8,4.5,2.5], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
+    invest:[1.7,2.5,4,8,4.5,2.5], op:[0,0,0,.2,1,1], price:[0,0,0,2,2.5,3],
     rounds:months.map((m,i)=>({month:m, part:parts[i], demand:round1(BASE_DEMAND[i]*n/4), forecast:[fs[i],fon[i],fof[i]], event:DEFAULT_EVENTS[i]||"none"})),
     results:{}
   };

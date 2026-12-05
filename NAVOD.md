@@ -116,6 +116,9 @@ nepromítat: je na ní skutečné počasí.
 Výpočet trhu (merit order, ceny, odstávky) je v souboru `engine.js`, který používá hra i tester.
 Výchozí parametry nové hry jsou tam ve funkcích `defaultConfig` (ceny, rozpočet, kola, předpovědi)
 a `defaultActuals` (skutečné počasí). Během hry je moderátor mění na záložce Nastavení.
+Do rozehrané hry je načte tlačítko **Načíst výchozí nastavení pro N týmů** pod tabulkou kol v Nastavení
+(dvě kliknutí): přepíše kola včetně událostí a skutečného počasí, provozní náklady, ceny a cenu při
+nedostatku a poptávku přepočte na počet týmů. Uzavřená kola nechá, investice změní jen ve fázi nákupu.
 
 **Test scénáře ve hře:** záložka **Nastavení**, oddíl „Test scénáře“ pod tabulkou kol. Odehraje
 stovky her s tím, co je právě nastavené (počet týmů, ceny, kola, skutečné počasí), nic neukládá
@@ -137,8 +140,7 @@ na hlubší rozbory mimo hru. Počítá stejným kódem jako hra, nic neukládá
   (počet kol s nedostatkem, která technologie vyhrává, zisk na jednotku rozpočtu, rozptyl cen),
 - rovnováhu trhu: k jakému mixu elektráren by trh dospěl, kdyby týmy kupovaly víc toho, co vydělává;
   ve technologicky neutrální hře se uplatní všechny zdroje,
-- tlačítko **Návrh kalibrace 12/2026** nahraje kalibraci z prosince 2026 (popis v `STAV.md`); od 5. 12. 2026
-  jsou to zároveň výchozí parametry nové hry.
+- tlačítko **Výchozí hodnoty hry** nahraje výchozí kalibraci (popis v `STAV.md`).
 Parametry, které se v testeru osvědčí, se pak přepíšou do `defaultConfig` v `engine.js`.
 
 **Zkouška na vlastním počítači:** stačí otevřít `index.html` v prohlížeči. Bez souboru

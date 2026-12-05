@@ -67,7 +67,6 @@ details>summary{cursor:pointer;font-weight:650}
     <label>Rozpočet <input type="number" id="budget" step="1"></label>
     <label>Cena při nedostatku <input type="number" id="shortagePrice" step="0.1"></label>
     <button class="btn ghost" id="resetDefaults">Výchozí hodnoty hry</button>
-    <button class="btn ghost" id="loadProposal">Návrh kalibrace 12/2026</button>
   </div>
   <p class="note">Změna počtu týmů přepočítá poptávku ve stejném poměru jako ve hře.</p>
   <h3>Technologie</h3>
@@ -208,25 +207,6 @@ function loadParams(j){
   S.ports.length=c.nTeams; S.strats.length=c.nTeams;
   renderParams(); renderPorts();
 }
-/* Calibration proposal, December 2026. Values are for 4 teams; loadProposal rescales demand to the current team count.
-   - renewables bid 0 (zero marginal cost), so a sunny or windy surplus pushes the price down (cannibalisation)
-   - shortage price 7 (scarcity rent pays for firm capacity)
-   - gas: operating cost 1, a flexible plant is cheap to keep on standby; investment 2.5
-   - two winter/autumn rounds moved to the evening peak (no sun, high demand)
-   - realistic load factors; onshore wind about 25 % on average */
-const PROPOSAL={nTeams:4,budget:40,shortagePrice:7,invest:[1.5,2.5,4,8,4.5,2.5],op:[0,0,0,.2,1,1],price:[0,0,0,2,2.5,3],
-  rounds:[
-    {month:"Leden",part:"večer",demand:25,forecast:[0,.38,.58],event:"none"},
-    {month:"Březen",part:"ráno",demand:23,forecast:[.15,.3,.45],event:"nuclear"},
-    {month:"Květen",part:"odpoledne",demand:20,forecast:[.5,.18,.3],event:"none"},
-    {month:"Červen",part:"noc",demand:15,forecast:[0,.25,.4],event:"none"},
-    {month:"Červenec",part:"poledne",demand:19,forecast:[.7,.12,.2],event:"heat"},
-    {month:"Srpen",part:"ráno",demand:21,forecast:[.25,.15,.25],event:"none"},
-    {month:"Říjen",part:"večer",demand:23,forecast:[0,.3,.48],event:"co2"},
-    {month:"Prosinec",part:"ráno",demand:25,forecast:[.03,.4,.6],event:"none"}],
-  actuals:[[0,.45,.62],[.1,.22,.38],[.42,.2,.33],[0,.3,.44],[.76,.06,.15],[.3,.1,.2],[0,.36,.52],[.02,.33,.5]],
-  sigma:[.08,.12,.10]};
-$("loadProposal").onclick=()=>{const n=S.cfg.nTeams, j=clone(PROPOSAL); j.nTeams=n; j.rounds.forEach(R=>R.demand=round1(R.demand*n/4)); loadParams(j)};
 $("importBtn").onclick=()=>{
   try{ loadParams(JSON.parse($("jsonBox").value)); }catch(err){alert("Import se nepovedl: "+err.message)}
 };
